@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { AppLogo } from "@/components/icons";
-import { departments } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 
 const formSchema = z.object({
@@ -54,7 +53,7 @@ const formSchema = z.object({
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signup } = useAuth();
+  const { signup, departments } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({

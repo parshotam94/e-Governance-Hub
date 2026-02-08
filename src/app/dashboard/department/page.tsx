@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { departments } from "@/lib/data";
 import {
   Card,
   CardContent,
@@ -101,7 +100,7 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
 }
 
 export default function DepartmentDashboard() {
-  const { user, allUsers, updateUser, complaints, updateComplaint } = useAuth();
+  const { user, allUsers, updateUser, complaints, updateComplaint, departments } = useAuth();
   const { toast } = useToast();
 
   if (!user || !user.departmentId) return null;

@@ -19,7 +19,6 @@ import {
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { departments } from "@/lib/data";
 import {
   Select,
   SelectContent,
@@ -48,7 +47,7 @@ const formSchema = z.object({
 
 export default function NewComplaintForm() {
   const { toast } = useToast();
-  const { addComplaint } = useAuth();
+  const { addComplaint, departments } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
