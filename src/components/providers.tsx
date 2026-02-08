@@ -6,6 +6,8 @@ import type { User, Complaint, Department } from '@/lib/data';
 import { users as initialUsers, complaints as initialComplaints, departments as initialDepartments } from '@/lib/data';
 import { useState, ReactNode, useEffect } from 'react';
 import { AuthContext, type SignupData, type AuthContextType, type NewComplaintData, type NewDepartmentData } from '@/lib/auth-context';
+import { ThemeProvider } from 'next-themes';
+import { nanoid } from 'nanoid';
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -17,7 +19,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let currentUsers = initialUsers;
     try {
-      const storedUsers = sessionStorage.getItem('egov-users');
+      const storedUsers = localStorage.getItem('egov-users');
       if (storedUsers) {
         const parsedUsers = JSON.parse(storedUsers).map((u: any) => ({
             ...u,
@@ -27,14 +29,14 @@ function AuthProvider({ children }: { children: ReactNode }) {
         currentUsers = parsedUsers;
         setAllUsers(currentUsers);
       } else {
-        sessionStorage.setItem('egov-users', JSON.stringify(initialUsers));
+        localStorage.setItem('egov-users', JSON.stringify(initialUsers));
       }
     } catch (e) {
       console.error("Failed to parse users from session storage", e);
       currentUsers = initialUsers;
     }
     
-    const sessionUser = sessionStorage.getItem('egov-user');
+    const sessionUser = localStorage.getItem('egov-user');
     if (sessionUser) {
         const foundUser = currentUsers.find(u => u.id === sessionUser);
         setUser(foundUser || null);
@@ -43,7 +45,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const storedComplaints = sessionStorage.getItem('egov-complaints');
+      const storedComplaints = localStorage.getItem('egov-complaints');
       if (storedComplaints) {
           const parsedComplaints = JSON.parse(storedComplaints).map((c: any) => ({
               ...c,
@@ -52,7 +54,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
           }));
           setComplaints(parsedComplaints);
       } else {
-          sessionStorage.setItem('egov-complaints', JSON.stringify(initialComplaints));
+          localStorage.setItem('egov-complaints', JSON.stringify(initialComplaints));
       }
     } catch (e) {
         console.error("Failed to parse complaints from session storage", e);
@@ -60,11 +62,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const storedDepartments = sessionStorage.getItem('egov-departments');
+      const storedDepartments = localStorage.getItem('egov-departments');
       if (storedDepartments) {
           setDepartments(JSON.parse(storedDepartments));
       } else {
-          sessionStorage.setItem('egov-departments', JSON.stringify(initialDepartments));
+          localStorage.setItem('egov-departments', JSON.stringify(initialDepartments));
       }
     } catch (e) {
         console.error("Failed to parse departments from session storage", e);
@@ -75,24 +77,24 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateUserInStorage = (users: User[]) => {
       setAllUsers(users);
-      sessionStorage.setItem('egov-users', JSON.stringify(users));
+      localStorage.setItem('egov-users', JSON.stringify(users));
   }
   
   const updateComplaintsInStorage = (complaints: Complaint[]) => {
       setComplaints(complaints);
-      sessionStorage.setItem('egov-complaints', JSON.stringify(complaints));
+      localStorage.setItem('egov-complaints', JSON.stringify(complaints));
   }
 
   const updateDepartmentsInStorage = (departments: Department[]) => {
       setDepartments(departments);
-      sessionStorage.setItem('egov-departments', JSON.stringify(departments));
+      localStorage.setItem('egov-departments', JSON.stringify(departments));
   }
 
   const login = (email: string) => {
     const foundUser = allUsers.find((u) => u.email === email);
     if (foundUser && foundUser.approvalStatus !== 'pending') {
       setUser(foundUser);
-      sessionStorage.setItem('egov-user', foundUser.id);
+      localStorage.setItem('egov-user', foundUser.id);
       return true;
     }
     return false;
@@ -100,13 +102,13 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    sessionStorage.removeItem('egov-user');
+    localStorage.removeItem('egov-user');
   };
   
   const signup = (userData: SignupData) => {
     const baseUser: Omit<User, 'approvalStatus'> = {
       ...userData,
-      id: `user-${Date.now()}`,
+      id: nanoid(),
       avatar: `avatar-${(allUsers.length % 7) + 1}`,
       role: userData.role,
     };
@@ -167,8 +169,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const newComplaint: Complaint = {
         ...complaintData,
-        id: `complaint-${Date.now()}`,
-        token: `CMPL_${Date.now().toString().slice(-6)}`,
+        id: nanoid(),
+        token: `CMPL_${nanoid(6).toUpperCase()}`,
         citizenId: user.id,
         status: 'submitted',
         createdAt: new Date(),
@@ -200,7 +202,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   const addDepartment = (departmentData: NewDepartmentData) => {
     const newDepartment: Department = {
         ...departmentData,
-        id: `dept-${Date.now()}`,
+        id: nanoid(),
     };
     const updatedDepartments = [...departments, newDepartment];
     updateDepartmentsInStorage(updatedDepartments);
@@ -225,7 +227,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const newDepartment: Department = {
-        id: `dept-${Date.now()}`,
+        id: nanoid(),
         name: userToApprove.requestedDepartmentName,
         headId: userToApprove.id,
     };
@@ -255,7 +257,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   
   const adminAddDepartment = (departmentName: string, hodName: string, hodEmail: string) => {
     const newHod: User = {
-      id: `user-${Date.now()}`,
+      id: nanoid(),
       name: hodName,
       email: hodEmail,
       avatar: `avatar-${(allUsers.length % 7) + 1}`,
@@ -264,7 +266,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const newDepartment: Department = {
-      id: `dept-${Date.now()}`,
+      id: nanoid(),
       name: departmentName,
       headId: newHod.id,
     };
@@ -308,7 +310,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     } else if (hodName && hodEmail) { // No HOD assigned, but admin provided details
         // Create a new user and assign them as HOD
         const newHod: User = {
-          id: `user-${Date.now()}`,
+          id: nanoid(),
           name: hodName,
           email: hodEmail,
           avatar: `avatar-${(updatedUsers.length % 7) + 1}`,
@@ -333,9 +335,16 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
 export function Providers({ children }: { children: React.Node }) {
   return (
-    <AuthProvider>
-      {children}
-      <Toaster />
-    </AuthProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <AuthProvider>
+        {children}
+        <Toaster />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
