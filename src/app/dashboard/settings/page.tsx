@@ -9,12 +9,27 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
+
+// New imports for cropper
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import ReactCrop, {
+  centerCrop,
+  makeAspectCrop,
+  type Crop,
+} from "react-image-crop";
+import "react-image-crop/dist/ReactCrop.css";
+
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is too short."),
@@ -26,10 +41,57 @@ const formSchema = z.object({
 
 const avatarPlaceholders = PlaceHolderImages.filter(p => p.id.startsWith('avatar-'));
 
+// Helper function to get cropped image data URL
+function getCroppedImg(
+  image: HTMLImageElement,
+  crop: Crop
+): Promise<string> {
+  const canvas = document.createElement("canvas");
+  const scaleX = image.naturalWidth / image.width;
+  const scaleY = image.naturalHeight / image.height;
+  
+  const pixelRatio = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(crop.width * scaleX * pixelRatio);
+  canvas.height = Math.floor(crop.height * scaleY * pixelRatio);
+  
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return Promise.reject("Could not get canvas context");
+  }
+
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+
+  ctx.drawImage(
+    image,
+    crop.x * scaleX,
+    crop.y * scaleY,
+    crop.width * scaleX,
+    crop.height * scaleY,
+    0,
+    0,
+    crop.width,
+    crop.height
+  );
+
+  return new Promise((resolve) => {
+    resolve(canvas.toDataURL("image/jpeg"));
+  });
+}
+
+
 export default function SettingsPage() {
   const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Cropping state
+  const [imgSrc, setImgSrc] = useState("");
+  const [crop, setCrop] = useState<Crop>();
+  const [completedCrop, setCompletedCrop] = useState<Crop>();
+  const [openCropDialog, setOpenCropDialog] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,7 +103,6 @@ export default function SettingsPage() {
     },
   });
 
-  // Reset form if user data changes (e.g., on login or after an update)
   useEffect(() => {
     if (user) {
       form.reset({
@@ -54,6 +115,7 @@ export default function SettingsPage() {
   }, [user, form]);
   
   const isEmailChanged = user ? form.watch('email') !== user.email : false;
+  const currentAvatar = form.watch('avatar');
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user) return;
@@ -82,118 +144,197 @@ export default function SettingsPage() {
       form.setValue("currentPassword", "");
     }, 1000);
   }
+  
+  function onSelectFile(e: React.ChangeEvent<HTMLInputElement>) {
+    if (e.target.files && e.target.files.length > 0) {
+      setCrop(undefined); // Makes crop preview update between images
+      const reader = new FileReader();
+      reader.addEventListener("load", () =>
+        setImgSrc(reader.result?.toString() || "")
+      );
+      reader.readAsDataURL(e.target.files[0]);
+      setOpenCropDialog(true);
+      if(e.target) e.target.value = ""; // Allows re-uploading the same file
+    }
+  }
+
+  function onImageLoad(e: React.SyntheticEvent<HTMLImageElement>) {
+    const { width, height } = e.currentTarget;
+    const crop = centerCrop(
+      makeAspectCrop(
+        {
+          unit: "%",
+          width: 90,
+        },
+        1, // aspect ratio 1:1
+        width,
+        height
+      ),
+      width,
+      height
+    );
+    setCrop(crop);
+    setCompletedCrop(crop);
+  }
+  
+  async function handleSaveCrop() {
+    if (completedCrop && imgRef.current) {
+        try {
+            const dataUrl = await getCroppedImg(imgRef.current, completedCrop);
+            form.setValue('avatar', dataUrl);
+            setOpenCropDialog(false);
+        } catch (e) {
+            console.error(e);
+            toast({
+                variant: 'destructive',
+                title: 'Could not crop image',
+                description: 'An error occurred while cropping the image.'
+            })
+        }
+    }
+  }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your account settings and preferences.</p>
+    <>
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground">Manage your account settings and preferences.</p>
+        </div>
+
+        <Card className="max-w-2xl">
+          <CardHeader>
+            <CardTitle>Profile Information</CardTitle>
+            <CardDescription>Update your profile. A mock password is required to save any changes.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                <FormItem>
+                  <FormLabel>Profile Picture</FormLabel>
+                  <div className="flex flex-wrap items-center gap-4">
+                      {avatarPlaceholders.map(avatar => (
+                           <button type="button" key={avatar.id} onClick={() => form.setValue('avatar', avatar.id)} className="rounded-full transition-all hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+                              <Image 
+                                src={avatar.imageUrl} 
+                                alt={avatar.description}
+                                width={80}
+                                height={80}
+                                className={`rounded-full border-4 ${currentAvatar === avatar.id ? 'border-primary ring-2 ring-primary/50' : 'border-transparent'}`}
+                              />
+                           </button>
+                      ))}
+                      {currentAvatar && currentAvatar.startsWith('data:image/') && (
+                           <Image 
+                              src={currentAvatar} 
+                              alt="Custom Avatar"
+                              width={80}
+                              height={80}
+                              className="rounded-full border-4 border-primary ring-2 ring-primary/50"
+                           />
+                      )}
+
+                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>Upload Custom</Button>
+                      <Input type="file" accept="image/*" ref={fileInputRef} onChange={onSelectFile} className="hidden" />
+                  </div>
+                   <FormMessage>{form.formState.errors.avatar?.message}</FormMessage>
+                </FormItem>
+              
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Full Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} disabled={isLoading} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email Address</FormLabel>
+                      <FormControl>
+                        <Input {...field} disabled={isLoading} />
+                      </FormControl>
+                       {isEmailChanged && (
+                          <FormDescription className="font-medium text-amber-600">
+                            Email change requires re-authentication in a real app. For this demo, providing the mock password is sufficient.
+                          </FormDescription>
+                       )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <div className="space-y-2">
+                    <Label htmlFor="userId">Your Unique ID (read-only)</Label>
+                    <Input id="userId" value={user?.id} disabled />
+                </div>
+                
+                <FormField
+                    control={form.control}
+                    name="currentPassword"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Confirm with Password</FormLabel>
+                        <FormControl>
+                        <Input type="password" {...field} placeholder="Enter any value to confirm" disabled={isLoading} />
+                        </FormControl>
+                        <FormDescription>
+                        Enter your password to confirm changes. Any non-empty value works for this demo.
+                        </FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Changes
+                </Button>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
       </div>
 
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Profile Information</CardTitle>
-          <CardDescription>Update your profile. A mock password is required to save any changes.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-               <FormField
-                control={form.control}
-                name="avatar"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel>Profile Picture</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex flex-wrap gap-4"
-                      >
-                        {avatarPlaceholders.map(avatar => (
-                           <FormItem key={avatar.id} className="flex items-center space-x-3 space-y-0">
-                             <FormControl>
-                                <RadioGroupItem value={avatar.id} id={`r-${avatar.id}`} className="sr-only" />
-                             </FormControl>
-                             <FormLabel htmlFor={`r-${avatar.id}`} className="cursor-pointer rounded-full transition-all hover:opacity-80">
-                                <Image 
-                                  src={avatar.imageUrl} 
-                                  alt={avatar.description}
-                                  width={80}
-                                  height={80}
-                                  className={`rounded-full border-4 ${field.value === avatar.id ? 'border-primary ring-2 ring-primary/50' : 'border-transparent'}`}
-                                />
-                             </FormLabel>
-                           </FormItem>
-                        ))}
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled={isLoading} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email Address</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled={isLoading} />
-                    </FormControl>
-                     {isEmailChanged && (
-                        <FormDescription className="font-medium text-amber-600">
-                          Email change requires re-authentication in a real app. For this demo, providing the mock password is sufficient.
-                        </FormDescription>
-                     )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <div className="space-y-2">
-                  <Label htmlFor="userId">Your Unique ID (read-only)</Label>
-                  <Input id="userId" value={user?.id} disabled />
-              </div>
-              
-              <FormField
-                  control={form.control}
-                  name="currentPassword"
-                  render={({ field }) => (
-                  <FormItem>
-                      <FormLabel>Confirm with Password</FormLabel>
-                      <FormControl>
-                      <Input type="password" {...field} placeholder="Enter any value to confirm" disabled={isLoading} />
-                      </FormControl>
-                      <FormDescription>
-                      Enter your password to confirm changes. Any non-empty value works for this demo.
-                      </FormDescription>
-                      <FormMessage />
-                  </FormItem>
-                  )}
-              />
-
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Changes
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+      <Dialog open={openCropDialog} onOpenChange={setOpenCropDialog}>
+        <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Crop your new profile picture</DialogTitle>
+            </DialogHeader>
+            {imgSrc && (
+                <div className="flex justify-center">
+                    <ReactCrop
+                        crop={crop}
+                        onChange={c => setCrop(c)}
+                        onComplete={c => setCompletedCrop(c)}
+                        aspect={1}
+                        circularCrop
+                    >
+                        <Image
+                            ref={imgRef}
+                            alt="Crop me"
+                            src={imgSrc}
+                            onLoad={onImageLoad}
+                            width={400}
+                            height={400}
+                            style={{ maxHeight: '70vh', objectFit: 'contain' }}
+                        />
+                    </ReactCrop>
+                </div>
+            )}
+            <DialogFooter>
+                <Button variant="secondary" onClick={() => setOpenCropDialog(false)}>Cancel</Button>
+                <Button onClick={handleSaveCrop}>Save Picture</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

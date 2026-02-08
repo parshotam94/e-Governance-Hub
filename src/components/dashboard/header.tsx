@@ -31,6 +31,14 @@ export default function DashboardHeader() {
   
   const userInitial = user?.name?.charAt(0).toUpperCase() || "?";
 
+  const getAvatarSrc = () => {
+    if (!user?.avatar) return '';
+    if (user.avatar.startsWith('data:image/')) {
+        return user.avatar;
+    }
+    return getPlaceholderImage(user.avatar);
+  }
+
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
       <SidebarTrigger className="sm:hidden" />
@@ -43,7 +51,7 @@ export default function DashboardHeader() {
               className="flex items-center gap-2 rounded-full p-1 pr-2"
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src={user?.avatar ? getPlaceholderImage(user.avatar) : ''} alt={user?.name} />
+                <AvatarImage src={getAvatarSrc()} alt={user?.name} />
                 <AvatarFallback>{userInitial}</AvatarFallback>
               </Avatar>
               <div className="hidden flex-col items-start text-left md:flex">
