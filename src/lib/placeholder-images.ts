@@ -8,3 +8,9 @@ export type ImagePlaceholder = {
 };
 
 export const PlaceHolderImages: ImagePlaceholder[] = data.placeholderImages;
+
+export function getPlaceholderImage(id: string): string {
+    const image = PlaceHolderImages.find(img => img.id === id);
+    // Fallback to a default image if not found
+    return image ? image.imageUrl : 'https://picsum.photos/seed/default/40/40';
+}
