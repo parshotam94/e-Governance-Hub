@@ -10,13 +10,13 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const ReverseGeocodeInputSchema = z.object({
+const ReverseGeocodeInputSchema = z.object({
   lat: z.number().describe('The latitude of the location.'),
   lng: z.number().describe('The longitude of the location.'),
 });
 export type ReverseGeocodeInput = z.infer<typeof ReverseGeocodeInputSchema>;
 
-export const ReverseGeocodeOutputSchema = z.object({
+const ReverseGeocodeOutputSchema = z.object({
   address: z.string().describe('The full address of the location.'),
   tehsil: z.string().describe('The tehsil (sub-district) of the location.'),
   district: z.string().describe('The district of the location.'),
