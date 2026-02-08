@@ -230,9 +230,34 @@ function AuthProvider({ children }: { children: ReactNode }) {
     );
     updateUserInStorage(updatedUsers);
   };
+  
+  const adminAddDepartment = (departmentName: string, hodName: string, hodEmail: string) => {
+    const newHod: User = {
+      id: `user-${Date.now()}`,
+      name: hodName,
+      email: hodEmail,
+      avatar: `avatar-${(allUsers.length % 7) + 1}`,
+      role: 'hod',
+      approvalStatus: 'approved',
+    };
+
+    const newDepartment: Department = {
+      id: `dept-${Date.now()}`,
+      name: departmentName,
+      headId: newHod.id,
+    };
+    
+    newHod.departmentId = newDepartment.id;
+
+    const updatedUsers = [...allUsers, newHod];
+    updateUserInStorage(updatedUsers);
+
+    const updatedDepartments = [...departments, newDepartment];
+    updateDepartmentsInStorage(updatedDepartments);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment }}>
       {children}
     </AuthContext.Provider>
   );

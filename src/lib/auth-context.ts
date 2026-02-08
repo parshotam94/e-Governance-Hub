@@ -30,6 +30,7 @@ export type AuthContextType = {
   deleteDepartment: (departmentId: string) => void;
   approveHodRequest: (userId: string) => void;
   rejectHodRequest: (userId: string) => void;
+  adminAddDepartment: (departmentName: string, hodName: string, hodEmail: string) => void;
 };
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
