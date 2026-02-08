@@ -155,15 +155,21 @@ export default function DepartmentDashboard() {
                             </TableHeader>
                             <TableBody>
                                 {myAssignedComplaints.map(c => (
-                                    <TableRow key={c.id}>
-                                        <TableCell className="font-medium">{c.title}</TableCell>
-                                        <TableCell><Badge variant={c.status === 'resolved' ? 'default' : c.status === 'in_progress' ? 'secondary' : 'outline'}>{c.status.replace('_', ' ')}</Badge></TableCell>
-                                        <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
-                                        <TableCell className="space-x-2 text-right">
-                                            <Button variant="outline" size="sm" onClick={() => updateComplaint(c.id, { status: 'in_progress' })} disabled={c.status === 'in_progress' || c.status === 'resolved'}>Start Progress</Button>
-                                            <Button variant="default" size="sm" onClick={() => updateComplaint(c.id, { status: 'resolved' })} disabled={c.status === 'resolved'}>Mark Resolved</Button>
-                                        </TableCell>
-                                    </TableRow>
+                                    <Dialog key={c.id}>
+                                        <TableRow>
+                                            <TableCell className="font-medium">{c.title}</TableCell>
+                                            <TableCell><Badge variant={c.status === 'resolved' ? 'default' : c.status === 'in_progress' ? 'secondary' : 'outline'}>{c.status.replace('_', ' ')}</Badge></TableCell>
+                                            <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
+                                            <TableCell className="space-x-2 text-right">
+                                                <DialogTrigger asChild>
+                                                    <Button variant="ghost" size="sm">View</Button>
+                                                </DialogTrigger>
+                                                <Button variant="outline" size="sm" onClick={() => updateComplaint(c.id, { status: 'in_progress' })} disabled={c.status === 'in_progress' || c.status === 'resolved'}>Start Progress</Button>
+                                                <Button variant="default" size="sm" onClick={() => updateComplaint(c.id, { status: 'resolved' })} disabled={c.status === 'resolved'}>Mark Resolved</Button>
+                                            </TableCell>
+                                        </TableRow>
+                                        <ComplaintDetailsDialog complaint={c} />
+                                    </Dialog>
                                 ))}
                             </TableBody>
                         </Table>
