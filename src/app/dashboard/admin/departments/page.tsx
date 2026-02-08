@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -24,7 +25,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, AlertCircle } from "lucide-react";
 import type { Department, User } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -104,7 +105,9 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
-  const { allUsers, departments, addDepartment, updateDepartment, deleteDepartment } = useAuth();
+  const { allUsers, departments, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest } = useAuth();
+  
+  const pendingHods = allUsers.filter(u => u.role === 'hod' && u.approvalStatus === 'pending');
 
   const handleSave = (data: Partial<Department> & { id?: string; name: string; headId: string; }) => {
     if (!data.name) {
@@ -127,6 +130,16 @@ export default function DepartmentsPage() {
     deleteDepartment(id);
     toast({ variant: "destructive", title: "Department Deleted", description: "The department has been removed." });
   };
+  
+  const handleHodApproval = (userId: string, name: string) => {
+    approveHodRequest(userId);
+    toast({ title: "HOD Approved", description: `${name} is now the head of their new department.` });
+  };
+
+  const handleHodRejection = (userId: string, name: string) => {
+    rejectHodRequest(userId);
+    toast({ variant: "destructive", title: "HOD Rejected", description: `The request for ${name} has been rejected.` });
+  };
 
 
   return (
@@ -137,6 +150,45 @@ export default function DepartmentsPage() {
           Manage all government departments in the system.
         </p>
       </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle>Pending Department Head Requests</CardTitle>
+          <CardDescription>Approve or reject requests to form new departments.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {pendingHods.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Applicant Name</TableHead>
+                  <TableHead>Applicant Email</TableHead>
+                  <TableHead>Requested Department</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pendingHods.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>{user.name}</TableCell>
+                    <TableCell>{user.email}</TableCell>
+                    <TableCell className="font-medium">{user.requestedDepartmentName}</TableCell>
+                    <TableCell className="space-x-2 text-right">
+                      <Button size="sm" onClick={() => handleHodApproval(user.id, user.name)}>Approve</Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleHodRejection(user.id, user.name)}>Reject</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center text-muted-foreground p-8">
+              <AlertCircle className="mx-auto h-8 w-8" />
+              <p className="mt-2">No pending HOD requests.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">

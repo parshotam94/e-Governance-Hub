@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -39,16 +40,15 @@ import { useAuth } from "@/lib/auth";
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email(),
-  role: z.enum(["citizen", "employee"]),
+  role: z.enum(["citizen", "employee", "hod"]),
   departmentId: z.string().optional(),
-}).refine(data => {
-    if (data.role === 'employee') {
-        return !!data.departmentId;
-    }
-    return true;
-}, {
+  newDepartmentName: z.string().optional(),
+}).refine((data) => data.role !== 'employee' || !!data.departmentId, {
     message: "Department is required for employees.",
     path: ["departmentId"],
+}).refine((data) => data.role !== 'hod' || (!!data.newDepartmentName && data.newDepartmentName.length > 2), {
+    message: "Department name must be at least 3 characters.",
+    path: ["newDepartmentName"],
 });
 
 export default function SignupPage() {
@@ -63,6 +63,8 @@ export default function SignupPage() {
       name: "",
       email: "",
       role: "citizen",
+      departmentId: "",
+      newDepartmentName: "",
     },
   });
 
@@ -74,9 +76,12 @@ export default function SignupPage() {
     signup(values);
     
     setIsLoading(false);
-    const message = values.role === 'employee' 
-      ? "Your request has been sent to the department head for approval."
-      : "Your account has been created successfully.";
+    let message = "Your account has been created successfully.";
+    if (values.role === 'employee') {
+      message = "Your request has been sent to the department head for approval.";
+    } else if (values.role === 'hod') {
+      message = "Your request to create a new department has been sent to the admin for approval.";
+    }
     
     toast({
       title: "Signup Successful",
@@ -145,10 +150,11 @@ export default function SignupPage() {
                         <SelectContent>
                           <SelectItem value="citizen">Citizen</SelectItem>
                           <SelectItem value="employee">Government Employee</SelectItem>
+                          <SelectItem value="hod">HOD (Head of Department)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Employees must be approved by their department head.
+                        Employees and HODs must be approved.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -178,6 +184,25 @@ export default function SignupPage() {
                       </FormItem>
                     )}
                   />
+                )}
+
+                {role === 'hod' && (
+                    <FormField
+                    control={form.control}
+                    name="newDepartmentName"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>New Department Name</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., Public Works" {...field} disabled={isLoading} />
+                        </FormControl>
+                        <FormDescription>
+                            Enter the name for the new department you will head.
+                        </FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
                 )}
 
                 <Button type="submit" className="w-full" disabled={isLoading}>

@@ -1,3 +1,4 @@
+
 export type User = {
   id: string;
   name: string;
@@ -6,6 +7,7 @@ export type User = {
   role: 'citizen' | 'employee' | 'hod' | 'admin';
   departmentId?: string;
   approvalStatus?: 'pending' | 'approved' | 'rejected';
+  requestedDepartmentName?: string;
 };
 
 export type Department = {
@@ -34,11 +36,11 @@ export type Complaint = {
 
 export const users: User[] = [
   { id: 'user-1', name: 'Admin User', email: 'admin@gov.com', avatar: 'avatar-1', role: 'admin' },
-  { id: 'user-2', name: 'Dr. Evelyn Reed', email: 'hod@water.gov.com', avatar: 'avatar-2', role: 'hod', departmentId: 'dept-1' },
+  { id: 'user-2', name: 'Dr. Evelyn Reed', email: 'hod@water.gov.com', avatar: 'avatar-2', role: 'hod', departmentId: 'dept-1', approvalStatus: 'approved' },
   { id: 'user-3', name: 'John Doe', email: 'employee@water.gov.com', avatar: 'avatar-3', role: 'employee', departmentId: 'dept-1', approvalStatus: 'approved' },
   { id: 'user-4', name: 'Jane Smith', email: 'citizen@example.com', avatar: 'avatar-4', role: 'citizen' },
   { id: 'user-5', name: 'Samuel Green', email: 'employee2@water.gov.com', avatar: 'avatar-5', role: 'employee', departmentId: 'dept-1', approvalStatus: 'approved' },
-  { id: 'user-6', name: 'Maria Garcia', email: 'hod@roads.gov.com', avatar: 'avatar-6', role: 'hod', departmentId: 'dept-2' },
+  { id: 'user-6', name: 'Maria Garcia', email: 'hod@roads.gov.com', avatar: 'avatar-6', role: 'hod', departmentId: 'dept-2', approvalStatus: 'approved' },
   { id: 'user-7', name: 'Pending Employee', email: 'pending@example.com', avatar: 'avatar-7', role: 'employee', departmentId: 'dept-2', approvalStatus: 'pending' },
   { id: 'user-8', name: 'Chris Wilson', email: 'chris.w@example.com', avatar: 'avatar-1', role: 'employee', departmentId: 'dept-2', approvalStatus: 'approved' },
   { id: 'user-9', name: 'Patricia Martinez', email: 'pat.m@example.com', avatar: 'avatar-2', role: 'employee', departmentId: 'dept-2', approvalStatus: 'approved' },

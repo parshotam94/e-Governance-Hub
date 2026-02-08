@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Toaster } from "@/components/ui/toaster";
@@ -102,12 +103,28 @@ function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   const signup = (userData: SignupData) => {
-    const newUser: User = {
-        ...userData,
-        id: `user-${Date.now()}`,
-        avatar: `avatar-${(allUsers.length % 7) + 1}`,
-        approvalStatus: userData.role === 'employee' ? 'pending' : 'approved',
+    const baseUser: Omit<User, 'approvalStatus'> = {
+      ...userData,
+      id: `user-${Date.now()}`,
+      avatar: `avatar-${(allUsers.length % 7) + 1}`,
+      role: userData.role,
     };
+
+    let newUser: User;
+
+    if (userData.role === 'hod') {
+      newUser = {
+        ...baseUser,
+        approvalStatus: 'pending',
+        requestedDepartmentName: userData.newDepartmentName,
+      };
+    } else {
+      newUser = {
+        ...baseUser,
+        approvalStatus: userData.role === 'employee' ? 'pending' : 'approved',
+      };
+    }
+    
     const updatedUsers = [...allUsers, newUser];
     updateUserInStorage(updatedUsers);
   };
@@ -174,9 +191,43 @@ function AuthProvider({ children }: { children: ReactNode }) {
     updateDepartmentsInStorage(updatedDepartments);
   };
 
+  const approveHodRequest = (userId: string) => {
+    const userToApprove = allUsers.find(u => u.id === userId);
+    if (!userToApprove || userToApprove.role !== 'hod' || !userToApprove.requestedDepartmentName) {
+        return;
+    }
+
+    const newDepartment: Department = {
+        id: `dept-${Date.now()}`,
+        name: userToApprove.requestedDepartmentName,
+        headId: userToApprove.id,
+    };
+    const updatedDepartments = [...departments, newDepartment];
+    updateDepartmentsInStorage(updatedDepartments);
+
+    const updatedUsers = allUsers.map(u => {
+        if (u.id === userId) {
+            const { requestedDepartmentName, ...userWithoutRequest } = u;
+            return {
+                ...(userWithoutRequest as User),
+                approvalStatus: 'approved' as const,
+                departmentId: newDepartment.id,
+            };
+        }
+        return u;
+    });
+    updateUserInStorage(updatedUsers);
+};
+
+  const rejectHodRequest = (userId: string) => {
+    const updatedUsers = allUsers.map(u =>
+        u.id === userId ? { ...u, approvalStatus: 'rejected' as const } : u
+    );
+    updateUserInStorage(updatedUsers);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, addDepartment, updateDepartment, deleteDepartment }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest }}>
       {children}
     </AuthContext.Provider>
   );
