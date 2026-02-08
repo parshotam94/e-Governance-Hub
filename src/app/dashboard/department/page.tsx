@@ -1,6 +1,6 @@
 
 "use client";
-
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {
   Card,
@@ -18,8 +18,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle, MapPin, Navigation } from "lucide-react";
+import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle, MapPin, Navigation, Pencil, Trash2 } from "lucide-react";
 import ComplaintsHeatmap from "@/components/dashboard/department/complaints-heatmap";
 import EmployeePerformanceChart from "@/components/dashboard/department/employee-performance-chart";
 import {
@@ -32,10 +42,12 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { AssignDialog } from "@/components/dashboard/department/assign-dialog";
-import type { Complaint } from "@/lib/data";
+import type { Complaint, User } from "@/lib/data";
 import Image from "next/image";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -144,8 +156,47 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
 }
 
 export default function DepartmentDashboard() {
-  const { user, allUsers, updateUser, complaints, updateComplaint, departments, isAuthLoaded } = useAuth();
+  const { user, allUsers, updateUser, deleteUser, complaints, updateComplaint, departments, isAuthLoaded } = useAuth();
   const { toast } = useToast();
+
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteAlertOpen, setIsDeleteAlertOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<User | null>(null);
+  const [editedName, setEditedName] = useState('');
+  const [editedEmail, setEditedEmail] = useState('');
+
+  const handleOpenEditModal = (employee: User) => {
+    setSelectedEmployee(employee);
+    setEditedName(employee.name);
+    setEditedEmail(employee.email);
+    setIsEditModalOpen(true);
+  };
+
+  const handleOpenDeleteAlert = (employee: User) => {
+    setSelectedEmployee(employee);
+    setIsDeleteAlertOpen(true);
+  };
+
+  const handleSaveChanges = () => {
+    if (!selectedEmployee) return;
+    if (!editedName || !editedEmail) {
+      toast({ variant: 'destructive', title: 'Validation Error', description: 'Name and email cannot be empty.' });
+      return;
+    }
+    updateUser(selectedEmployee.id, { name: editedName, email: editedEmail });
+    toast({ title: 'Employee Updated', description: `${editedName}'s details have been updated.` });
+    setIsEditModalOpen(false);
+    setSelectedEmployee(null);
+  };
+
+  const handleDeleteEmployee = () => {
+    if (!selectedEmployee) return;
+    deleteUser(selectedEmployee.id);
+    toast({ variant: 'destructive', title: 'Employee Deleted', description: `${selectedEmployee.name} has been removed from the department.` });
+    setIsDeleteAlertOpen(false);
+    setSelectedEmployee(null);
+  };
+
 
   if (!isAuthLoaded) {
     return (
@@ -239,6 +290,7 @@ export default function DepartmentDashboard() {
   }
 
   return (
+    <>
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{department?.name} Dashboard</h1>
@@ -346,7 +398,7 @@ export default function DepartmentDashboard() {
             </Card>
         </TabsContent>
         {isHod && (
-          <TabsContent value="employees">
+          <TabsContent value="employees" className="space-y-6">
              <Card>
                 <CardHeader>
                     <CardTitle>Pending Employee Approvals</CardTitle>
@@ -376,9 +428,90 @@ export default function DepartmentDashboard() {
                 )}
                 </CardContent>
             </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Manage Employees</CardTitle>
+                    <CardDescription>View, edit, or remove employees from your department.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                {departmentEmployees.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Email</TableHead>
+                                <TableHead>ID</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {departmentEmployees.map(e => (
+                                <TableRow key={e.id}>
+                                    <TableCell className="font-medium">{e.name}</TableCell>
+                                    <TableCell>{e.email}</TableCell>
+                                    <TableCell className="font-mono text-xs">{e.id}</TableCell>
+                                    <TableCell className="space-x-2 text-right">
+                                        <Button variant="outline" size="sm" onClick={() => handleOpenEditModal(e)}>
+                                            <Pencil className="mr-2 h-3 w-3" /> Edit
+                                        </Button>
+                                        <Button variant="destructive" size="sm" onClick={() => handleOpenDeleteAlert(e)}>
+                                            <Trash2 className="mr-2 h-3 w-3" /> Delete
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                    ) : (
+                    <div className="text-center text-muted-foreground p-8">
+                        <AlertCircle className="mx-auto h-8 w-8" />
+                        <p className="mt-2">No employees found in this department.</p>
+                    </div>
+                )}
+                </CardContent>
+            </Card>
           </TabsContent>
         )}
       </Tabs>
     </div>
+
+    <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>Edit Employee</DialogTitle>
+                <DialogDescription>Update the details for {selectedEmployee?.name}.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="name" className="text-right">Name</Label>
+                    <Input id="name" value={editedName} onChange={(e) => setEditedName(e.target.value)} className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="email" className="text-right">Email</Label>
+                    <Input id="email" type="email" value={editedEmail} onChange={(e) => setEditedEmail(e.target.value)} className="col-span-3" />
+                </div>
+            </div>
+            <DialogFooter>
+                 <Button type="button" variant="secondary" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>
+                 <Button type="submit" onClick={handleSaveChanges}>Save Changes</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+
+    <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to delete this employee?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete {selectedEmployee?.name} and unassign them from all complaints.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel onClick={() => setSelectedEmployee(null)}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteEmployee}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

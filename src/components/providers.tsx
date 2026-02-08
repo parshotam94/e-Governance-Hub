@@ -141,6 +141,27 @@ function AuthProvider({ children }: { children: ReactNode }) {
         setUser(currentUser => ({...currentUser!, ...updates}));
       }
   };
+  
+  const deleteUser = (userId: string) => {
+    // Don't allow self-deletion
+    if (user?.id === userId) return;
+
+    // Un-assign user from any complaints they are assigned to
+    const updatedComplaints = complaints.map(complaint => {
+      if (complaint.assignedTo?.includes(userId)) {
+        return {
+          ...complaint,
+          assignedTo: complaint.assignedTo.filter(id => id !== userId)
+        };
+      }
+      return complaint;
+    });
+    updateComplaintsInStorage(updatedComplaints);
+
+    // Remove user from the list of all users
+    const updatedUsers = allUsers.filter(u => u.id !== userId);
+    updateUserInStorage(updatedUsers);
+  };
 
   const addComplaint = (complaintData: NewComplaintData) => {
     if (!user) return;
@@ -304,7 +325,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, isAuthLoaded, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, isAuthLoaded, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod, deleteUser }}>
       {children}
     </AuthContext.Provider>
   );

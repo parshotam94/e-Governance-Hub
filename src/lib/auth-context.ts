@@ -23,6 +23,7 @@ export type AuthContextType = {
   logout: () => void;
   signup: (userData: SignupData) => void;
   updateUser: (userId: string, updates: Partial<User>) => void;
+  deleteUser: (userId: string) => void;
   addComplaint: (complaintData: NewComplaintData) => void;
   updateComplaint: (complaintId: string, updates: Partial<Complaint>) => void;
   deleteComplaint: (complaintId: string) => void;
