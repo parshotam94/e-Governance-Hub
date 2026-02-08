@@ -50,28 +50,28 @@ function getCroppedImg(
   const scaleX = image.naturalWidth / image.width;
   const scaleY = image.naturalHeight / image.height;
   
-  const pixelRatio = window.devicePixelRatio || 1;
-  canvas.width = Math.floor(crop.width * scaleX * pixelRatio);
-  canvas.height = Math.floor(crop.height * scaleY * pixelRatio);
+  const targetWidth = crop.width * scaleX;
+  const targetHeight = crop.height * scaleY;
+
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
   
   const ctx = canvas.getContext("2d");
+
   if (!ctx) {
     return Promise.reject("Could not get canvas context");
   }
-
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  ctx.imageSmoothingQuality = 'high';
 
   ctx.drawImage(
     image,
     crop.x * scaleX,
     crop.y * scaleY,
-    crop.width * scaleX,
-    crop.height * scaleY,
+    targetWidth,
+    targetHeight,
     0,
     0,
-    crop.width,
-    crop.height
+    targetWidth,
+    targetHeight
   );
 
   return new Promise((resolve) => {
@@ -178,10 +178,10 @@ export default function SettingsPage() {
   }
   
   async function handleSaveCrop() {
-    if (completedCrop && imgRef.current) {
+    if (completedCrop?.width && completedCrop?.height && imgRef.current) {
         try {
             const dataUrl = await getCroppedImg(imgRef.current, completedCrop);
-            form.setValue('avatar', dataUrl);
+            form.setValue('avatar', dataUrl, { shouldDirty: true });
             setOpenCropDialog(false);
         } catch (e) {
             console.error(e);
@@ -191,6 +191,12 @@ export default function SettingsPage() {
                 description: 'An error occurred while cropping the image.'
             })
         }
+    } else {
+         toast({
+            variant: 'destructive',
+            title: 'Invalid Crop',
+            description: 'Please select an area to crop.'
+        })
     }
   }
 
