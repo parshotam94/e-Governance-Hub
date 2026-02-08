@@ -2,9 +2,10 @@
 
 This is a NextJS starter project created in Firebase Studio, demonstrating a full-stack application for managing civic complaints.
 
-## Deploying to Vercel
+## Project Documentation
 
-For instructions on how to deploy this application to Vercel, please see the [DEPLOYING.md](./DEPLOYING.md) guide.
+*   **[User Guide](./USER_GUIDE.md):** For a step-by-step walkthrough of how to use the application for all roles (Admin, HOD, Citizen).
+*   **[Deploying to Vercel](./DEPLOYING.md):** For instructions on how to deploy this application to Vercel.
 
 ---
 
