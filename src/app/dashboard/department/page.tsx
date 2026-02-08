@@ -228,6 +228,7 @@ export default function DepartmentDashboard() {
                             <TableRow>
                                 <TableHead>Token</TableHead>
                                 <TableHead>Title</TableHead>
+                                <TableHead>Location</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead>Assigned To</TableHead>
                                 <TableHead>Reported</TableHead>
@@ -237,11 +238,16 @@ export default function DepartmentDashboard() {
                         <TableBody>
                             {departmentComplaints.map(c => {
                                 const assignedEmployees = allUsers.filter(u => c.assignedTo?.includes(u.id));
+                                const locationText = c.location.type === 'address' 
+                                    ? c.location.value 
+                                    : `Lat: ${c.location.value.lat.toFixed(2)}, Lng: ${c.location.value.lng.toFixed(2)}`;
+
                                 return (
                                     <Dialog key={c.id}>
                                         <TableRow>
                                             <TableCell className="font-mono text-xs">#{c.token}</TableCell>
                                             <TableCell className="font-medium max-w-xs truncate">{c.title}</TableCell>
+                                            <TableCell className="max-w-[200px] truncate text-muted-foreground text-xs">{locationText}</TableCell>
                                             <TableCell><Badge variant={c.status === 'resolved' ? 'default' : 'secondary'}>{c.status.replace('_', ' ')}</Badge></TableCell>
                                             <TableCell>
                                                 {assignedEmployees.length > 0 
