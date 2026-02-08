@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -52,26 +52,43 @@ import { useAuth } from "@/lib/auth";
 
 function DepartmentDialog({ department, onSave, allUsers }: { department?: Department, onSave: (data: any) => void, allUsers: User[] }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState(department?.name || "");
-  const [headId, setHeadId] = useState(department?.headId || "");
+  const [name, setName] = useState("");
+  const [headId, setHeadId] = useState("");
   const [hodName, setHodName] = useState("");
   const [hodEmail, setHodEmail] = useState("");
 
+  const possibleHeads = allUsers.filter(u => u.role === 'hod' || u.role === 'admin');
+
+  useEffect(() => {
+    if (open && department) {
+      const currentHead = allUsers.find(u => u.id === department.headId);
+      setName(department.name);
+      setHeadId(department.headId || "");
+      setHodName(currentHead?.name || "");
+      setHodEmail(currentHead?.email || "");
+    } else if (open && !department) { // Reset for Add mode when dialog opens
+      setName("");
+      setHeadId("");
+      setHodName("");
+      setHodEmail("");
+    }
+  }, [open, department, allUsers]);
+
+  const handleHeadChange = (newHeadId: string) => {
+    setHeadId(newHeadId);
+    const newHead = allUsers.find(u => u.id === newHeadId);
+    setHodName(newHead?.name || "");
+    setHodEmail(newHead?.email || "");
+  };
+
   const handleSubmit = () => {
     if (department) { // Edit mode
-      onSave({ id: department.id, name, headId });
+      onSave({ id: department.id, headId, name, hodName, hodEmail });
     } else { // Add mode
       onSave({ name, hodName, hodEmail });
     }
     setOpen(false);
-     if (!department) {
-        setName("");
-        setHodName("");
-        setHodEmail("");
-    }
   };
-  
-  const possibleHeads = allUsers.filter(u => u.role === 'hod' || u.role === 'admin');
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -82,7 +99,7 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
         <DialogHeader>
           <DialogTitle>{department ? 'Edit' : 'Add'} Department</DialogTitle>
           <DialogDescription>
-            {department ? 'Update the details for this department.' : 'Create a new department and a new HOD account for it.'}
+            {department ? 'Update the details for this department and its head.' : 'Create a new department and a new HOD account for it.'}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -92,20 +109,30 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
           </div>
           
           {department ? (
-             <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="head" className="text-right">Head</Label>
-                 <Select onValueChange={setHeadId} value={headId}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Select a head" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {possibleHeads.map(user => (
-                        <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
-                      ))}
-                      <SelectItem value=""><em>Unassigned</em></SelectItem>
-                    </SelectContent>
-                  </Select>
-              </div>
+             <>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="head" className="text-right">Head</Label>
+                    <Select onValueChange={handleHeadChange} value={headId}>
+                        <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="Select a head" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {possibleHeads.map(user => (
+                                <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
+                            ))}
+                            <SelectItem value=""><em>Unassigned</em></SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="hodName" className="text-right">HOD Name</Label>
+                    <Input id="hodName" value={hodName} onChange={(e) => setHodName(e.target.value)} className="col-span-3" placeholder="HOD Name" disabled={!headId} />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="hodEmail" className="text-right">HOD Email</Label>
+                    <Input id="hodEmail" type="email" value={hodEmail} onChange={(e) => setHodEmail(e.target.value)} className="col-span-3" placeholder="HOD Email" disabled={!headId} />
+                </div>
+            </>
           ) : (
             <>
               <div className="grid grid-cols-4 items-center gap-4">
@@ -131,7 +158,7 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
-  const { allUsers, departments, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment } = useAuth();
+  const { allUsers, departments, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, updateUser } = useAuth();
   
   const pendingHods = allUsers.filter(u => u.role === 'hod' && u.approvalStatus === 'pending');
 
@@ -142,8 +169,16 @@ export default function DepartmentsPage() {
     }
 
     if (data.id) {
-      // Edit
+      // Edit mode
       updateDepartment(data.id, { name: data.name, headId: data.headId });
+
+      if (data.headId && data.hodName && data.hodEmail) {
+        const hodUser = allUsers.find(u => u.id === data.headId);
+        if (hodUser && (hodUser.name !== data.hodName || hodUser.email !== data.hodEmail)) {
+           updateUser(data.headId, { name: data.hodName, email: data.hodEmail });
+        }
+      }
+
       toast({ title: "Department Updated", description: `The ${data.name} department has been updated.` });
     } else {
       // Add
@@ -279,3 +314,5 @@ export default function DepartmentsPage() {
     </div>
   );
 }
+
+    
