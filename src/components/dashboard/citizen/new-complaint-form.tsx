@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,6 +30,7 @@ import {
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import type { NewComplaintData } from "@/lib/auth-context";
+import type { Complaint } from "@/lib/data";
 
 const formSchema = z.object({
   title: z.string().min(10, "Title must be at least 10 characters."),
@@ -45,11 +47,13 @@ const formSchema = z.object({
     path: ["address"],
 });
 
-export default function NewComplaintForm() {
+export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { complaintToEdit?: Complaint, onFormSubmit?: () => void }) {
   const { toast } = useToast();
-  const { addComplaint, departments } = useAuth();
+  const { addComplaint, updateComplaint, departments } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
+  
+  const isEditMode = !!complaintToEdit;
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -59,6 +63,19 @@ export default function NewComplaintForm() {
       useCurrentLocation: false,
     },
   });
+  
+  useEffect(() => {
+    if (isEditMode && complaintToEdit) {
+      form.reset({
+        title: complaintToEdit.title,
+        description: complaintToEdit.description,
+        departmentId: complaintToEdit.departmentId,
+        useCurrentLocation: complaintToEdit.location.type === 'coords',
+        address: complaintToEdit.location.type === 'address' ? complaintToEdit.location.value as string : '',
+        location: complaintToEdit.location.type === 'coords' ? complaintToEdit.location.value as { lat: number, lng: number } : undefined,
+      });
+    }
+  }, [isEditMode, complaintToEdit, form]);
 
   const useCurrentLocation = form.watch("useCurrentLocation");
 
@@ -89,161 +106,189 @@ export default function NewComplaintForm() {
     );
   };
   
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
-    // In a real app, you would upload the file and get a URL.
-    // For this demo, we'll just use a placeholder ID if an image is selected.
-    const hasImage = values.image && values.image.length > 0;
+    let imageUrl = complaintToEdit?.imageUrl || '';
+    const file = values.image?.[0];
 
-    const complaintData: NewComplaintData = {
+    if (file) {
+      try {
+        imageUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = error => reject(error);
+        });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Image Upload Failed", description: "Could not read the selected image file."});
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    const complaintData = {
         title: values.title,
         description: values.description,
         departmentId: values.departmentId,
-        imageUrl: hasImage ? 'complaint-pothole' : '', // File upload not implemented, using placeholder
+        imageUrl: imageUrl,
         location: values.useCurrentLocation && values.location 
-            ? { type: 'coords', value: values.location }
-            : { type: 'address', value: values.address! },
+            ? { type: 'coords' as const, value: values.location }
+            : { type: 'address' as const, value: values.address! },
     };
 
-    addComplaint(complaintData);
-    
-    setTimeout(() => {
-      setIsLoading(false);
+    if (isEditMode && complaintToEdit) {
+      updateComplaint(complaintToEdit.id, complaintData);
+      toast({
+        title: "Complaint Updated!",
+        description: "Your report has been successfully updated.",
+      });
+    } else {
+      addComplaint(complaintData as NewComplaintData);
       toast({
         title: "Complaint Submitted!",
         description: "Your report has been sent to the relevant department.",
       });
       form.reset();
-    }, 500);
+    }
+    
+    setIsLoading(false);
+    onFormSubmit?.();
   }
+  
+  const Wrapper = isEditMode ? 'div' : Card;
+  const ContentWrapper = isEditMode ? 'div' : CardContent;
+  const FooterWrapper = isEditMode ? 'div' : CardFooter;
+
 
   return (
-    <Card className="shadow-md">
+    <Wrapper className={isEditMode ? '' : 'shadow-md'}>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-6 pt-6">
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Title of Issue</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Leaky Pipe on Main Street" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Detailed Description</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder="Provide details about the issue in any language..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="departmentId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Relevant Department</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a department" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {departments.map(dept => (
-                        <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="image"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Upload Image</FormLabel>
-                  <FormControl>
-                    <Input type="file" accept="image/*" onChange={(e) => field.onChange(e.target.files)} />
-                  </FormControl>
-                  <FormDescription>Capture or upload an image of the issue.</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="useCurrentLocation"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel>Use Current Location</FormLabel>
-                    <FormDescription>
-                      Allow the browser to get your precise location.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={(checked) => {
-                        field.onChange(checked);
-                        if (checked) {
-                          handleCaptureLocation();
-                        } else {
-                          form.setValue("location", undefined);
-                        }
-                      }}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            {!useCurrentLocation && (
+          <ContentWrapper className={isEditMode ? '' : 'pt-6 space-y-6'}>
+            <div className="space-y-6">
               <FormField
                 control={form.control}
-                name="address"
+                name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Manual Address</FormLabel>
+                    <FormLabel>Title of Issue</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Enter Locality/Street, Tehsil/Town, City/District, Pincode..." {...field} />
+                      <Input placeholder="e.g., Leaky Pipe on Main Street" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
-             {isLocating && (
-                <div className="flex items-center text-sm text-muted-foreground">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Getting your location...
-                </div>
-            )}
-          </CardContent>
-          <CardFooter>
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Detailed Description</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Provide details about the issue in any language..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="departmentId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Relevant Department</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a department" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {departments.map(dept => (
+                          <SelectItem key={dept.id} value={dept.id}>{dept.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="image"
+                render={({ field: { onChange, value, ...rest } }) => (
+                  <FormItem>
+                    <FormLabel>Upload New Image</FormLabel>
+                    <FormControl>
+                      <Input type="file" accept="image/*" onChange={(e) => onChange(e.target.files)} {...rest} />
+                    </FormControl>
+                    <FormDescription>{isEditMode ? "Upload a new image to replace the existing one." : "Capture or upload an image of the issue."}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="useCurrentLocation"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <FormLabel>Use Current Location</FormLabel>
+                      <FormDescription>
+                        Allow the browser to get your precise location.
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked);
+                          if (checked) {
+                            handleCaptureLocation();
+                          } else {
+                            form.setValue("location", undefined);
+                          }
+                        }}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {!useCurrentLocation && (
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Manual Address</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Enter Locality/Street, Tehsil/Town, City/District, Pincode..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              {isLocating && (
+                  <div className="flex items-center text-sm text-muted-foreground">
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Getting your location...
+                  </div>
+              )}
+            </div>
+          </ContentWrapper>
+          <FooterWrapper className={isEditMode ? 'pt-4' : ''}>
             <Button type="submit" className="w-full" disabled={isLoading || isLocating}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {isLoading ? "Submitting..." : "Submit Complaint"}
+              {isLoading ? (isEditMode ? "Saving..." : "Submitting...") : (isEditMode ? "Save Changes" : "Submit Complaint")}
             </Button>
-          </CardFooter>
+          </FooterWrapper>
         </form>
       </Form>
-    </Card>
+    </Wrapper>
   );
 }

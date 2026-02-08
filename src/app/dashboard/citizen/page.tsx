@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/lib/auth";
@@ -25,6 +26,19 @@ import {
 import Image from "next/image";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
 import { formatDistanceToNow } from "date-fns";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const statusConfig = {
   submitted: { label: "Submitted", color: "bg-blue-500", textColor: "text-white" },
@@ -34,54 +48,109 @@ const statusConfig = {
 };
 
 function ComplaintCard({ complaint }: { complaint: Complaint }) {
+  const { deleteComplaint } = useAuth();
+  const { toast } = useToast();
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+
   const { label, color, textColor } = statusConfig[complaint.status] || statusConfig.submitted;
+  const isEditable = complaint.status === 'submitted';
+  
+  const imgSrc = complaint.imageUrl
+    ? complaint.imageUrl.startsWith('data:')
+      ? complaint.imageUrl
+      : getPlaceholderImage(complaint.imageUrl)
+    : null;
+    
+  const handleDelete = () => {
+    deleteComplaint(complaint.id);
+    toast({
+        variant: "destructive",
+        title: "Complaint Deleted",
+        description: "Your complaint has been removed."
+    });
+    setShowDeleteDialog(false);
+  };
+
   return (
-    <Card className="overflow-hidden shadow-md transition-shadow hover:shadow-lg">
-      {complaint.imageUrl && (
-        <div className="relative h-48 w-full">
-          <Image
-            src={getPlaceholderImage(complaint.imageUrl)}
-            alt={complaint.title}
-            fill
-            className="object-cover"
-            data-ai-hint="issue image"
-          />
-        </div>
-      )}
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">{complaint.title}</CardTitle>
-          <Badge className={`${color} ${textColor}`}>{label}</Badge>
-        </div>
-        <CardDescription className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          <span>
-            Reported {formatDistanceToNow(complaint.createdAt, { addSuffix: true })}
-          </span>
-          <span>&bull;</span>
-          <span>#{complaint.token}</span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground">{complaint.description}</p>
-        <div className="mt-4 flex items-center gap-2 text-sm">
-          <MapPin className="h-4 w-4 text-primary" />
-          <span>
-            {complaint.location.type === "address"
-              ? complaint.location.value
-              : `Coords: ${complaint.location.value.lat.toFixed(4)}, ${complaint.location.value.lng.toFixed(4)}`}
-          </span>
-        </div>
-      </CardContent>
-      <CardFooter className="flex justify-end gap-2 bg-muted/50 p-3">
-        <Button variant="outline" size="sm" disabled>
-          <Pencil className="mr-2 h-4 w-4" /> Edit
-        </Button>
-        <Button variant="destructive" size="sm" disabled>
-          <Trash2 className="mr-2 h-4 w-4" /> Delete
-        </Button>
-      </CardFooter>
-    </Card>
+    <>
+      <Card className="overflow-hidden shadow-md transition-shadow hover:shadow-lg">
+        {imgSrc && (
+          <div className="relative h-48 w-full">
+            <Image
+              src={imgSrc}
+              alt={complaint.title}
+              fill
+              className="object-cover"
+              data-ai-hint="issue image"
+            />
+          </div>
+        )}
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg">{complaint.title}</CardTitle>
+            <Badge className={`${color} ${textColor}`}>{label}</Badge>
+          </div>
+          <CardDescription className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            <span>
+              Reported {formatDistanceToNow(complaint.createdAt, { addSuffix: true })}
+            </span>
+            <span>&bull;</span>
+            <span>#{complaint.token}</span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{complaint.description}</p>
+          <div className="mt-4 flex items-center gap-2 text-sm">
+            <MapPin className="h-4 w-4 text-primary" />
+            <span>
+              {complaint.location.type === "address"
+                ? complaint.location.value
+                : `Coords: ${complaint.location.value.lat.toFixed(4)}, ${complaint.location.value.lng.toFixed(4)}`}
+            </span>
+          </div>
+        </CardContent>
+        <CardFooter className="flex justify-end gap-2 bg-muted/50 p-3">
+          <Button variant="outline" size="sm" disabled={!isEditable} onClick={() => setShowEditDialog(true)}>
+            <Pencil className="mr-2 h-4 w-4" /> Edit
+          </Button>
+          <Button variant="destructive" size="sm" onClick={() => setShowDeleteDialog(true)}>
+            <Trash2 className="mr-2 h-4 w-4" /> Delete
+          </Button>
+        </CardFooter>
+      </Card>
+      
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Edit Complaint</DialogTitle>
+            </DialogHeader>
+            <div className="pt-4">
+                 <NewComplaintForm 
+                    complaintToEdit={complaint} 
+                    onFormSubmit={() => setShowEditDialog(false)} 
+                 />
+            </div>
+        </DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete your
+              complaint from the system.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

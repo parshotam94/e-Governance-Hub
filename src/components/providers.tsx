@@ -170,6 +170,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
     updateComplaintsInStorage(updatedComplaints);
   };
 
+  const deleteComplaint = (complaintId: string) => {
+    const updatedComplaints = complaints.filter(c => c.id !== complaintId);
+    updateComplaintsInStorage(updatedComplaints);
+  };
+
   const addDepartment = (departmentData: NewDepartmentData) => {
     const newDepartment: Department = {
         ...departmentData,
@@ -227,13 +232,13 @@ function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children }: { children: React.Node }) {
   return (
     <AuthProvider>
       {children}
