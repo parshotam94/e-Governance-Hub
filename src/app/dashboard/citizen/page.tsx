@@ -105,9 +105,10 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
           <div className="mt-4 flex items-center gap-2 text-sm">
             <MapPin className="h-4 w-4 text-primary" />
             <span>
-              {complaint.location.type === "address"
-                ? complaint.location.value
-                : `Coords: ${complaint.location.value.lat.toFixed(4)}, ${complaint.location.value.lng.toFixed(4)}`}
+              {complaint.location.geocoded?.address ||
+                (complaint.location.type === "address"
+                  ? complaint.location.value
+                  : `Coords: ${(complaint.location.value as { lat: number; lng: number }).lat.toFixed(4)}, ${(complaint.location.value as { lat: number; lng: number }).lng.toFixed(4)}`)}
             </span>
           </div>
         </CardContent>

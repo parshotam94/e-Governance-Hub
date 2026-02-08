@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Complaint } from "@/lib/data";
@@ -11,12 +12,15 @@ export default function ComplaintsHeatmap({ data }: { data: Complaint[] }) {
   const processData = (complaints: Complaint[]) => {
     const locationCounts: { [key: string]: number } = {};
     complaints.forEach((complaint) => {
-      if (complaint.location.type === "address") {
-        // Attempt to parse a locality, expecting format like "Street, Locality, City"
-        const parts = complaint.location.value.split(",").map(p => p.trim());
-        const locality = parts.length > 1 ? parts[1] : parts[0] || "Unknown";
+        let locality = "Unknown";
+        if (complaint.location.geocoded) {
+            locality = complaint.location.geocoded.tehsil || complaint.location.geocoded.district || "Unknown";
+        } else if (complaint.location.type === "address") {
+            // Attempt to parse a locality, expecting format like "Street, Locality, City"
+            const parts = (complaint.location.value as string).split(",").map(p => p.trim());
+            locality = parts.length > 1 ? parts[1] : parts[0] || "Unknown";
+        }
         locationCounts[locality] = (locationCounts[locality] || 0) + 1;
-      }
     });
 
     return Object.entries(locationCounts)

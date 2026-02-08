@@ -25,6 +25,12 @@ export type Complaint = {
   location: {
     type: 'coords' | 'address';
     value: { lat: number; lng: number } | string;
+    geocoded?: {
+        address: string;
+        tehsil: string;
+        district: string;
+        state: string;
+    }
   };
   imageUrl: string; // ID from placeholder-images.json
   status: 'submitted' | 'in_progress' | 'resolved' | 'rejected';

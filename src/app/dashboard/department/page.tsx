@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/lib/auth";
@@ -68,7 +69,7 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
                 {complaint.imageUrl && (
                     <div className="relative h-64 w-full rounded-md overflow-hidden border">
                          <Image
-                            src={getPlaceholderImage(complaint.imageUrl)}
+                            src={complaint.imageUrl.startsWith('data:') ? complaint.imageUrl : getPlaceholderImage(complaint.imageUrl)}
                             alt={complaint.title}
                             fill
                             className="object-cover"
@@ -88,11 +89,17 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <MapPin className="h-4 w-4 text-primary" />
                         <span>
-                            {complaint.location.type === "address"
-                            ? complaint.location.value
-                            : `Coords: ${complaint.location.value.lat.toFixed(4)}, ${complaint.location.value.lng.toFixed(4)}`}
+                            {complaint.location.geocoded?.address ||
+                                (complaint.location.type === "address"
+                                ? complaint.location.value
+                                : `Coords: ${(complaint.location.value as {lat: number, lng: number}).lat.toFixed(4)}, ${(complaint.location.value as {lat: number, lng: number}).lng.toFixed(4)}`)}
                         </span>
                     </div>
+                    {complaint.location.geocoded && (
+                        <div className="text-xs text-muted-foreground/80 pl-6 mt-1">
+                            Tehsil: {complaint.location.geocoded.tehsil}, District: {complaint.location.geocoded.district}, State: {complaint.location.geocoded.state}
+                        </div>
+                    )}
                 </div>
             </div>
         </DialogContent>
@@ -237,9 +244,17 @@ export default function DepartmentDashboard() {
                         <TableBody>
                             {departmentComplaints.map(c => {
                                 const assignedEmployees = allUsers.filter(u => c.assignedTo?.includes(u.id));
-                                const locationText = c.location.type === 'address' 
-                                    ? c.location.value 
-                                    : `Lat: ${c.location.value.lat.toFixed(2)}, Lng: ${c.location.value.lng.toFixed(2)}`;
+                                
+                                let locationText: string;
+                                if (c.location.geocoded?.address) {
+                                    locationText = c.location.geocoded.address;
+                                } else if (c.location.type === 'address') {
+                                    locationText = c.location.value as string;
+                                } else if (c.location.type === 'coords' && typeof c.location.value !== 'string') {
+                                    locationText = `Lat: ${c.location.value.lat.toFixed(2)}, Lng: ${c.location.value.lng.toFixed(2)}`;
+                                } else {
+                                    locationText = 'Unknown Location';
+                                }
 
                                 return (
                                     <Dialog key={c.id}>

@@ -31,6 +31,7 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import type { NewComplaintData } from "@/lib/auth-context";
 import type { Complaint } from "@/lib/data";
+import { reverseGeocode } from "@/ai/flows/reverse-geocode-flow";
 
 const formSchema = z.object({
   title: z.string().min(10, "Title must be at least 10 characters."),
@@ -40,6 +41,7 @@ const formSchema = z.object({
   useCurrentLocation: z.boolean().default(false),
   address: z.string().optional(),
   location: z.object({ lat: z.number(), lng: z.number() }).optional(),
+  geocodedAddress: z.any().optional(),
 }).refine(data => {
     return data.useCurrentLocation || (data.address && data.address.length > 0);
 }, {
@@ -52,6 +54,7 @@ export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { co
   const { addComplaint, updateComplaint, departments } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
   
   const isEditMode = !!complaintToEdit;
 
@@ -73,26 +76,52 @@ export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { co
         useCurrentLocation: complaintToEdit.location.type === 'coords',
         address: complaintToEdit.location.type === 'address' ? complaintToEdit.location.value as string : '',
         location: complaintToEdit.location.type === 'coords' ? complaintToEdit.location.value as { lat: number, lng: number } : undefined,
+        geocodedAddress: complaintToEdit.location.geocoded,
       });
     }
   }, [isEditMode, complaintToEdit, form]);
 
   const useCurrentLocation = form.watch("useCurrentLocation");
+  const geocodedAddress = form.watch("geocodedAddress");
+
 
   const handleCaptureLocation = () => {
     setIsLocating(true);
+    setIsGeocoding(false);
+    form.setValue("geocodedAddress", undefined);
+
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const coords = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         };
         form.setValue("location", coords);
+        setIsLocating(false);
         toast({
           title: "Location Captured",
           description: `Coordinates: ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
         });
-        setIsLocating(false);
+
+        // Now, perform reverse geocoding
+        setIsGeocoding(true);
+        try {
+          const geocoded = await reverseGeocode(coords);
+          form.setValue("geocodedAddress", geocoded);
+          toast({
+            title: "Address Found",
+            description: geocoded.address,
+          });
+        } catch (error) {
+          console.error("Reverse geocoding failed", error);
+          toast({
+            variant: "destructive",
+            title: "Geocoding Error",
+            description: "Could not convert coordinates to an address. You can still submit with coordinates.",
+          });
+        } finally {
+          setIsGeocoding(false);
+        }
       },
       (error) => {
         toast({
@@ -102,6 +131,7 @@ export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { co
         });
         form.setValue("useCurrentLocation", false);
         setIsLocating(false);
+        setIsGeocoding(false);
       }
     );
   };
@@ -133,7 +163,7 @@ export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { co
         departmentId: values.departmentId,
         imageUrl: imageUrl,
         location: values.useCurrentLocation && values.location 
-            ? { type: 'coords' as const, value: values.location }
+            ? { type: 'coords' as const, value: values.location, geocoded: values.geocodedAddress }
             : { type: 'address' as const, value: values.address! },
     };
 
@@ -273,16 +303,28 @@ export default function NewComplaintForm({ complaintToEdit, onFormSubmit }: { co
                   )}
                 />
               )}
-              {isLocating && (
+               {isLocating && (
                   <div className="flex items-center text-sm text-muted-foreground">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Getting your location...
                   </div>
               )}
+              {isGeocoding && (
+                  <div className="flex items-center text-sm text-muted-foreground">
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Finding address from coordinates...
+                  </div>
+              )}
+              {geocodedAddress && !isGeocoding && (
+                  <div className="p-4 bg-muted rounded-md text-sm">
+                      <p className="font-medium">Detected Location:</p>
+                      <p className="text-muted-foreground">{geocodedAddress.address}</p>
+                  </div>
+              )}
             </div>
           </ContentWrapper>
           <FooterWrapper className={isEditMode ? 'pt-4' : ''}>
-            <Button type="submit" className="w-full" disabled={isLoading || isLocating}>
+            <Button type="submit" className="w-full" disabled={isLoading || isLocating || isGeocoding}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {isLoading ? (isEditMode ? "Saving..." : "Submitting...") : (isEditMode ? "Save Changes" : "Submit Complaint")}
             </Button>
