@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -32,7 +33,7 @@ export default function DashboardHeader() {
   const userInitial = user?.name?.charAt(0).toUpperCase() || "?";
 
   const getAvatarSrc = () => {
-    if (!user?.avatar) return '';
+    if (!user?.avatar) return undefined;
     if (user.avatar.startsWith('data:image/')) {
         return user.avatar;
     }
@@ -51,7 +52,7 @@ export default function DashboardHeader() {
               className="flex items-center gap-2 rounded-full p-1 pr-2"
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src={getAvatarSrc()} alt={user?.name} />
+                <AvatarImage src={getAvatarSrc()} alt={user?.name || ''} />
                 <AvatarFallback>{userInitial}</AvatarFallback>
               </Avatar>
               <div className="hidden flex-col items-start text-left md:flex">
