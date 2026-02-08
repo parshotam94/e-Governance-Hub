@@ -1,6 +1,6 @@
 "use client";
 
-import type { User, Complaint } from '@/lib/data';
+import type { User, Complaint, Department } from '@/lib/data';
 import { createContext } from 'react';
 
 export type SignupData = Pick<User, 'name' | 'email' | 'role' | 'departmentId'>;
@@ -8,10 +8,12 @@ export type SignupData = Pick<User, 'name' | 'email' | 'role' | 'departmentId'>;
 // This represents the data needed to create a new complaint from the form
 export type NewComplaintData = Omit<Complaint, 'id' | 'token' | 'citizenId' | 'status' | 'createdAt' | 'updatedAt' | 'assignedTo'>;
 
+export type NewDepartmentData = Omit<Department, 'id'>;
 
 export type AuthContextType = {
   user: User | null | undefined; // undefined: loading, null: no user
   allUsers: User[];
+  departments: Department[];
   complaints: Complaint[];
   login: (email: string) => boolean;
   logout: () => void;
@@ -19,6 +21,9 @@ export type AuthContextType = {
   updateUser: (userId: string, updates: Partial<User>) => void;
   addComplaint: (complaintData: NewComplaintData) => void;
   updateComplaint: (complaintId: string, updates: Partial<Complaint>) => void;
+  addDepartment: (departmentData: NewDepartmentData) => void;
+  updateDepartment: (departmentId: string, updates: Partial<Department>) => void;
+  deleteDepartment: (departmentId: string) => void;
 };
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

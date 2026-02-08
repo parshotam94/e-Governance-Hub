@@ -25,7 +25,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
-import { departments as initialDepartments } from "@/lib/data";
 import type { Department, User } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -105,24 +104,27 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
-  const { allUsers } = useAuth();
-  const [departments, setDepartments] = useState<Department[]>(initialDepartments);
+  const { allUsers, departments, addDepartment, updateDepartment, deleteDepartment } = useAuth();
 
-  const handleSave = (data: Partial<Department> & { id?: string }) => {
+  const handleSave = (data: Partial<Department> & { id?: string; name: string; headId: string; }) => {
+    if (!data.name) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Department name cannot be empty." });
+      return;
+    }
+
     if (data.id) {
       // Edit
-      setDepartments(deps => deps.map(d => d.id === data.id ? { ...d, ...data } as Department : d));
+      updateDepartment(data.id, { name: data.name, headId: data.headId });
       toast({ title: "Department Updated", description: `The ${data.name} department has been updated.` });
     } else {
       // Add
-      const newDepartment = { ...data, id: `dept-${Date.now()}` } as Department;
-      setDepartments(deps => [...deps, newDepartment]);
+      addDepartment({ name: data.name, headId: data.headId });
       toast({ title: "Department Added", description: `The ${data.name} department has been created.` });
     }
   };
 
   const handleDelete = (id: string) => {
-    setDepartments(deps => deps.filter(d => d.id !== id));
+    deleteDepartment(id);
     toast({ variant: "destructive", title: "Department Deleted", description: "The department has been removed." });
   };
 

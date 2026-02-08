@@ -1,15 +1,16 @@
 "use client";
 
 import { Toaster } from "@/components/ui/toaster";
-import type { User, Complaint } from '@/lib/data';
-import { users as initialUsers, complaints as initialComplaints } from '@/lib/data';
+import type { User, Complaint, Department } from '@/lib/data';
+import { users as initialUsers, complaints as initialComplaints, departments as initialDepartments } from '@/lib/data';
 import { useState, ReactNode, useEffect } from 'react';
-import { AuthContext, type SignupData, type AuthContextType, type NewComplaintData } from '@/lib/auth-context';
+import { AuthContext, type SignupData, type AuthContextType, type NewComplaintData, type NewDepartmentData } from '@/lib/auth-context';
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
   const [complaints, setComplaints] = useState<Complaint[]>(initialComplaints);
+  const [departments, setDepartments] = useState<Department[]>(initialDepartments);
 
   useEffect(() => {
     let currentUsers = initialUsers;
@@ -56,6 +57,18 @@ function AuthProvider({ children }: { children: ReactNode }) {
         setComplaints(initialComplaints);
     }
 
+    try {
+      const storedDepartments = sessionStorage.getItem('egov-departments');
+      if (storedDepartments) {
+          setDepartments(JSON.parse(storedDepartments));
+      } else {
+          sessionStorage.setItem('egov-departments', JSON.stringify(initialDepartments));
+      }
+    } catch (e) {
+        console.error("Failed to parse departments from session storage", e);
+        setDepartments(initialDepartments);
+    }
+
   }, []);
 
   const updateUserInStorage = (users: User[]) => {
@@ -66,6 +79,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
   const updateComplaintsInStorage = (complaints: Complaint[]) => {
       setComplaints(complaints);
       sessionStorage.setItem('egov-complaints', JSON.stringify(complaints));
+  }
+
+  const updateDepartmentsInStorage = (departments: Department[]) => {
+      setDepartments(departments);
+      sessionStorage.setItem('egov-departments', JSON.stringify(departments));
   }
 
   const login = (email: string) => {
@@ -135,9 +153,30 @@ function AuthProvider({ children }: { children: ReactNode }) {
     updateComplaintsInStorage(updatedComplaints);
   };
 
+  const addDepartment = (departmentData: NewDepartmentData) => {
+    const newDepartment: Department = {
+        ...departmentData,
+        id: `dept-${Date.now()}`,
+    };
+    const updatedDepartments = [...departments, newDepartment];
+    updateDepartmentsInStorage(updatedDepartments);
+  };
+  
+  const updateDepartment = (departmentId: string, updates: Partial<Department>) => {
+      const updatedDepartments = departments.map(d => 
+        d.id === departmentId ? { ...d, ...updates } : d
+      );
+      updateDepartmentsInStorage(updatedDepartments);
+  };
+  
+  const deleteDepartment = (departmentId: string) => {
+    const updatedDepartments = departments.filter(d => d.id !== departmentId);
+    updateDepartmentsInStorage(updatedDepartments);
+  };
+
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, login, logout, signup, updateUser, addComplaint, updateComplaint }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, addDepartment, updateDepartment, deleteDepartment }}>
       {children}
     </AuthContext.Provider>
   );
