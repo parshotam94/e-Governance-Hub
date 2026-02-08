@@ -25,8 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
-import { departments as initialDepartments, users } from "@/lib/data";
-import type { Department } from "@/lib/data";
+import { departments as initialDepartments } from "@/lib/data";
+import type { Department, User } from "@/lib/data";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -47,9 +47,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth";
 
 
-function DepartmentDialog({ department, onSave, allUsers }: { department?: Department, onSave: (data: any) => void, allUsers: typeof users }) {
+function DepartmentDialog({ department, onSave, allUsers }: { department?: Department, onSave: (data: any) => void, allUsers: User[] }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(department?.name || "");
   const [headId, setHeadId] = useState(department?.headId || "");
@@ -104,12 +105,13 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
+  const { allUsers } = useAuth();
   const [departments, setDepartments] = useState<Department[]>(initialDepartments);
 
   const handleSave = (data: Partial<Department> & { id?: string }) => {
     if (data.id) {
       // Edit
-      setDepartments(deps => deps.map(d => d.id === data.id ? { ...d, ...data } : d));
+      setDepartments(deps => deps.map(d => d.id === data.id ? { ...d, ...data } as Department : d));
       toast({ title: "Department Updated", description: `The ${data.name} department has been updated.` });
     } else {
       // Add
@@ -140,7 +142,7 @@ export default function DepartmentsPage() {
                 <CardTitle>Department List</CardTitle>
                 <CardDescription>View, edit, and create departments.</CardDescription>
             </div>
-            <DepartmentDialog onSave={handleSave} allUsers={users} />
+            <DepartmentDialog onSave={handleSave} allUsers={allUsers} />
         </CardHeader>
         <CardContent>
           <Table>
@@ -156,7 +158,7 @@ export default function DepartmentsPage() {
             </TableHeader>
             <TableBody>
               {departments.map((department) => {
-                const head = users.find(u => u.id === department.headId);
+                const head = allUsers.find(u => u.id === department.headId);
                 return (
                   <TableRow key={department.id}>
                     <TableCell className="font-medium">{department.name}</TableCell>
@@ -177,7 +179,7 @@ export default function DepartmentsPage() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem asChild>
-                            <DepartmentDialog department={department} onSave={handleSave} allUsers={users}/>
+                            <DepartmentDialog department={department} onSave={handleSave} allUsers={allUsers}/>
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleDelete(department.id)} className="text-destructive">Delete</DropdownMenuItem>
                         </DropdownMenuContent>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { complaints, users as initialUsers, departments } from "@/lib/data";
+import { complaints, departments } from "@/lib/data";
 import {
   Card,
   CardContent,
@@ -24,9 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
-import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import type { User } from "@/lib/data";
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
   <Card>
@@ -41,27 +39,22 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 );
 
 export default function DepartmentDashboard() {
-  const { user } = useAuth();
+  const { user, allUsers, updateUser } = useAuth();
   const { toast } = useToast();
-  const [users, setUsers] = useState<User[]>(initialUsers);
 
   if (!user || !user.departmentId) return null;
 
   const department = departments.find(d => d.id === user.departmentId);
   const departmentComplaints = complaints.filter(c => c.departmentId === user.departmentId);
-  const departmentEmployees = users.filter(u => u.departmentId === user.departmentId && u.role === 'employee');
+  const departmentEmployees = allUsers.filter(u => u.departmentId === user.departmentId && u.role === 'employee');
   const pendingEmployees = departmentEmployees.filter(u => u.approvalStatus === 'pending');
 
   const resolvedComplaints = departmentComplaints.filter(c => c.status === 'resolved').length;
   const isHod = user.role === 'hod';
 
   const handleApproval = (employeeId: string, status: 'approved' | 'rejected') => {
-    setUsers(currentUsers =>
-      currentUsers.map(u =>
-        u.id === employeeId ? { ...u, approvalStatus: status } : u
-      )
-    );
-    const employee = users.find(u => u.id === employeeId);
+    updateUser(employeeId, { approvalStatus: status });
+    const employee = allUsers.find(u => u.id === employeeId);
     toast({
       title: `Request ${status}`,
       description: `Employee ${employee?.name} has been ${status}.`,
@@ -130,7 +123,7 @@ export default function DepartmentDashboard() {
                         </TableHeader>
                         <TableBody>
                             {departmentComplaints.map(c => {
-                                const assignedEmployee = users.find(u => u.id === c.assignedTo);
+                                const assignedEmployee = allUsers.find(u => u.id === c.assignedTo);
                                 return (
                                     <TableRow key={c.id}>
                                         <TableCell className="font-medium">{c.title}</TableCell>

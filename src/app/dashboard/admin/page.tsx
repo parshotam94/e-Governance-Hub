@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Card,
   CardContent,
@@ -5,7 +7,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { users, departments, complaints } from "@/lib/data";
+import { departments, complaints } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
 import { Users, Building, Megaphone, CheckCircle } from "lucide-react";
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
@@ -25,7 +28,9 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string; va
 
 
 export default function AdminDashboard() {
-  const totalUsers = users.length;
+  const { allUsers } = useAuth();
+
+  const totalUsers = allUsers.length;
   const totalDepartments = departments.length;
   const totalComplaints = complaints.length;
   const resolvedComplaints = complaints.filter(c => c.status === 'resolved').length;

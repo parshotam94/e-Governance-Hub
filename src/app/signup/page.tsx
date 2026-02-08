@@ -34,6 +34,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { AppLogo } from "@/components/icons";
 import { departments } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -53,6 +54,7 @@ const formSchema = z.object({
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { signup } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -68,21 +70,19 @@ export default function SignupPage() {
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    console.log("New user signup:", values);
     
-    // Mock signup process
-    setTimeout(() => {
-      setIsLoading(false);
-      const message = values.role === 'employee' 
-        ? "Your request has been sent to the department head for approval."
-        : "Your account has been created successfully.";
-      
-      toast({
-        title: "Signup Successful",
-        description: message,
-      });
-      router.push("/");
-    }, 1500);
+    signup(values);
+    
+    setIsLoading(false);
+    const message = values.role === 'employee' 
+      ? "Your request has been sent to the department head for approval."
+      : "Your account has been created successfully.";
+    
+    toast({
+      title: "Signup Successful",
+      description: message,
+    });
+    router.push("/");
   }
 
   return (
