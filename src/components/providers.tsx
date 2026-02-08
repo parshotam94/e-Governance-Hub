@@ -99,6 +99,11 @@ function AuthProvider({ children }: { children: ReactNode }) {
         u.id === userId ? { ...u, ...updates } : u
       );
       updateUserInStorage(updatedUsers);
+      
+      // If the updated user is the currently logged-in user, update the user state too
+      if (user?.id === userId) {
+        setUser(currentUser => ({...currentUser!, ...updates}));
+      }
   };
 
   const addComplaint = (complaintData: NewComplaintData) => {
