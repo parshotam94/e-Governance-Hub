@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { complaints, users } from "@/lib/data";
 import type { Complaint } from "@/lib/data";
 import NewComplaintForm from "@/components/dashboard/citizen/new-complaint-form";
 import {
@@ -25,7 +24,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 
 const statusConfig = {
   submitted: { label: "Submitted", color: "bg-blue-500", textColor: "text-white" },
@@ -85,7 +84,7 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
 }
 
 export default function CitizenDashboard() {
-  const { user } = useAuth();
+  const { user, complaints } = useAuth();
   const userComplaints = complaints.filter((c) => c.citizenId === user?.id);
 
   if (!user) return null;

@@ -27,7 +27,7 @@ export type Complaint = {
   imageUrl: string; // ID from placeholder-images.json
   status: 'submitted' | 'in_progress' | 'resolved' | 'rejected';
   departmentId: string;
-  assignedTo?: string; // employeeId
+  assignedTo?: string[]; // array of employeeIds
   createdAt: Date;
   updatedAt: Date;
 };
@@ -40,8 +40,8 @@ export const users: User[] = [
   { id: 'user-5', name: 'Samuel Green', email: 'employee2@water.gov.com', avatar: 'avatar-5', role: 'employee', departmentId: 'dept-1', approvalStatus: 'approved' },
   { id: 'user-6', name: 'Maria Garcia', email: 'hod@roads.gov.com', avatar: 'avatar-6', role: 'hod', departmentId: 'dept-2' },
   { id: 'user-7', name: 'Pending Employee', email: 'pending@example.com', avatar: 'avatar-7', role: 'employee', departmentId: 'dept-2', approvalStatus: 'pending' },
-  { id: 'user-8', name: 'Chris Wilson', email: 'chris.w@example.com', avatar: 'avatar-1', role: 'employee', departmentId: 'dept-2', approvalStatus: 'pending' },
-  { id: 'user-9', name: 'Patricia Martinez', email: 'pat.m@example.com', avatar: 'avatar-2', role: 'employee', departmentId: 'dept-2', approvalStatus: 'pending' },
+  { id: 'user-8', name: 'Chris Wilson', email: 'chris.w@example.com', avatar: 'avatar-1', role: 'employee', departmentId: 'dept-2', approvalStatus: 'approved' },
+  { id: 'user-9', name: 'Patricia Martinez', email: 'pat.m@example.com', avatar: 'avatar-2', role: 'employee', departmentId: 'dept-2', approvalStatus: 'approved' },
 ];
 
 export const departments: Department[] = [
@@ -62,7 +62,7 @@ export const complaints: Complaint[] = [
     imageUrl: 'complaint-leaky-pipe',
     status: 'in_progress',
     departmentId: 'dept-1',
-    assignedTo: 'user-3',
+    assignedTo: ['user-3'],
     createdAt: new Date('2024-07-20T10:00:00Z'),
     updatedAt: new Date('2024-07-21T11:30:00Z'),
   },
@@ -76,7 +76,7 @@ export const complaints: Complaint[] = [
     imageUrl: 'complaint-pothole',
     status: 'resolved',
     departmentId: 'dept-2',
-    assignedTo: 'user-6', // Let's say HOD handled it
+    assignedTo: ['user-8', 'user-9'],
     createdAt: new Date('2024-07-18T14:20:00Z'),
     updatedAt: new Date('2024-07-20T09:00:00Z'),
   },

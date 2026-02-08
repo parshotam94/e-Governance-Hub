@@ -1,21 +1,21 @@
 "use client";
 
 import { Toaster } from "@/components/ui/toaster";
-import type { User } from '@/lib/data';
-import { users as initialUsers } from '@/lib/data';
+import type { User, Complaint } from '@/lib/data';
+import { users as initialUsers, complaints as initialComplaints } from '@/lib/data';
 import { useState, ReactNode, useEffect } from 'react';
-import { AuthContext, type SignupData } from '@/lib/auth-context';
+import { AuthContext, type SignupData, type AuthContextType, type NewComplaintData } from '@/lib/auth-context';
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
+  const [complaints, setComplaints] = useState<Complaint[]>(initialComplaints);
 
   useEffect(() => {
     let currentUsers = initialUsers;
     try {
       const storedUsers = sessionStorage.getItem('egov-users');
       if (storedUsers) {
-        // We need to parse dates correctly from JSON
         const parsedUsers = JSON.parse(storedUsers).map((u: any) => ({
             ...u,
             createdAt: u.createdAt ? new Date(u.createdAt) : undefined,
@@ -23,6 +23,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
         }));
         currentUsers = parsedUsers;
         setAllUsers(currentUsers);
+      } else {
+        sessionStorage.setItem('egov-users', JSON.stringify(initialUsers));
       }
     } catch (e) {
       console.error("Failed to parse users from session storage", e);
@@ -36,11 +38,34 @@ function AuthProvider({ children }: { children: ReactNode }) {
     } else {
         setUser(null);
     }
+
+    try {
+      const storedComplaints = sessionStorage.getItem('egov-complaints');
+      if (storedComplaints) {
+          const parsedComplaints = JSON.parse(storedComplaints).map((c: any) => ({
+              ...c,
+              createdAt: c.createdAt ? new Date(c.createdAt) : new Date(),
+              updatedAt: c.updatedAt ? new Date(c.updatedAt) : new Date(),
+          }));
+          setComplaints(parsedComplaints);
+      } else {
+          sessionStorage.setItem('egov-complaints', JSON.stringify(initialComplaints));
+      }
+    } catch (e) {
+        console.error("Failed to parse complaints from session storage", e);
+        setComplaints(initialComplaints);
+    }
+
   }, []);
 
   const updateUserInStorage = (users: User[]) => {
       setAllUsers(users);
       sessionStorage.setItem('egov-users', JSON.stringify(users));
+  }
+  
+  const updateComplaintsInStorage = (complaints: Complaint[]) => {
+      setComplaints(complaints);
+      sessionStorage.setItem('egov-complaints', JSON.stringify(complaints));
   }
 
   const login = (email: string) => {
@@ -76,9 +101,31 @@ function AuthProvider({ children }: { children: ReactNode }) {
       updateUserInStorage(updatedUsers);
   };
 
+  const addComplaint = (complaintData: NewComplaintData) => {
+    if (!user) return;
+    const newComplaint: Complaint = {
+        ...complaintData,
+        id: `complaint-${Date.now()}`,
+        token: `CMPL_${Date.now().toString().slice(-6)}`,
+        citizenId: user.id,
+        status: 'submitted',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+    };
+    const updatedComplaints = [...complaints, newComplaint];
+    updateComplaintsInStorage(updatedComplaints);
+  };
+  
+  const updateComplaint = (complaintId: string, updates: Partial<Complaint>) => {
+      const updatedComplaints = complaints.map(c => 
+        c.id === complaintId ? { ...c, ...updates, updatedAt: new Date() } : c
+      );
+      updateComplaintsInStorage(updatedComplaints);
+  };
+
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, login, logout, signup, updateUser }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, login, logout, signup, updateUser, addComplaint, updateComplaint }}>
       {children}
     </AuthContext.Provider>
   );

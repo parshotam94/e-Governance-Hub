@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { complaints, departments } from "@/lib/data";
+import { departments } from "@/lib/data";
 import {
   Card,
   CardContent,
@@ -25,6 +25,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { AssignDialog } from "@/components/dashboard/department/assign-dialog";
+import type { Complaint } from "@/lib/data";
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
   <Card>
@@ -39,18 +41,20 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 );
 
 export default function DepartmentDashboard() {
-  const { user, allUsers, updateUser } = useAuth();
+  const { user, allUsers, updateUser, complaints, updateComplaint } = useAuth();
   const { toast } = useToast();
 
   if (!user || !user.departmentId) return null;
 
   const department = departments.find(d => d.id === user.departmentId);
   const departmentComplaints = complaints.filter(c => c.departmentId === user.departmentId);
-  const departmentEmployees = allUsers.filter(u => u.departmentId === user.departmentId && u.role === 'employee');
-  const pendingEmployees = departmentEmployees.filter(u => u.approvalStatus === 'pending');
+  const departmentEmployees = allUsers.filter(u => u.departmentId === user.departmentId && u.role === 'employee' && u.approvalStatus === 'approved');
+  const pendingEmployees = allUsers.filter(u => u.departmentId === user.departmentId && u.role === 'employee' && u.approvalStatus === 'pending');
 
   const resolvedComplaints = departmentComplaints.filter(c => c.status === 'resolved').length;
   const isHod = user.role === 'hod';
+  
+  const myAssignedComplaints = departmentComplaints.filter(c => c.assignedTo?.includes(user.id));
 
   const handleApproval = (employeeId: string, status: 'approved' | 'rejected') => {
     updateUser(employeeId, { approvalStatus: status });
@@ -60,6 +64,54 @@ export default function DepartmentDashboard() {
       description: `Employee ${employee?.name} has been ${status}.`,
     });
   };
+
+  if (!isHod) {
+    return (
+        <div className="space-y-8">
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">My Assigned Complaints</h1>
+                <p className="text-muted-foreground">Manage and update the status of your assigned tasks.</p>
+            </div>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Task List</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {myAssignedComplaints.length > 0 ? (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Title</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Reported</TableHead>
+                                    <TableHead>Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {myAssignedComplaints.map(c => (
+                                    <TableRow key={c.id}>
+                                        <TableCell className="font-medium">{c.title}</TableCell>
+                                        <TableCell><Badge variant={c.status === 'resolved' ? 'default' : c.status === 'in_progress' ? 'secondary' : 'outline'}>{c.status.replace('_', ' ')}</Badge></TableCell>
+                                        <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
+                                        <TableCell className="space-x-2">
+                                            <Button variant="outline" size="sm" onClick={() => updateComplaint(c.id, { status: 'in_progress' })} disabled={c.status === 'in_progress' || c.status === 'resolved'}>Start Progress</Button>
+                                            <Button variant="default" size="sm" onClick={() => updateComplaint(c.id, { status: 'resolved' })} disabled={c.status === 'resolved'}>Mark Resolved</Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    ) : (
+                         <div className="text-center text-muted-foreground p-8">
+                            <AlertCircle className="mx-auto h-8 w-8" />
+                            <p className="mt-2">You have no complaints assigned to you.</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -73,7 +125,7 @@ export default function DepartmentDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard title="Total Complaints" value={departmentComplaints.length} icon={Megaphone} />
         <StatCard title="Resolved" value={resolvedComplaints} icon={CheckCircle} />
-        <StatCard title="Employees" value={departmentEmployees.filter(u => u.approvalStatus === 'approved').length} icon={UsersIcon} />
+        <StatCard title="Employees" value={departmentEmployees.length} icon={UsersIcon} />
         {isHod && <StatCard title="Pending Approvals" value={pendingEmployees.length} icon={UserPlus} />}
       </div>
 
@@ -100,7 +152,7 @@ export default function DepartmentDashboard() {
                 <CardDescription>Number of complaints resolved by each employee.</CardDescription>
               </CardHeader>
               <CardContent>
-                 <EmployeePerformanceChart complaints={departmentComplaints} employees={departmentEmployees.filter(e => e.approvalStatus === 'approved')} />
+                 <EmployeePerformanceChart complaints={departmentComplaints} employees={departmentEmployees} />
               </CardContent>
             </Card>
           </div>
@@ -123,15 +175,20 @@ export default function DepartmentDashboard() {
                         </TableHeader>
                         <TableBody>
                             {departmentComplaints.map(c => {
-                                const assignedEmployee = allUsers.find(u => u.id === c.assignedTo);
+                                const assignedEmployees = allUsers.filter(u => c.assignedTo?.includes(u.id));
                                 return (
                                     <TableRow key={c.id}>
                                         <TableCell className="font-medium">{c.title}</TableCell>
                                         <TableCell><Badge variant={c.status === 'resolved' ? 'default' : 'secondary'}>{c.status.replace('_', ' ')}</Badge></TableCell>
-                                        <TableCell>{assignedEmployee?.name || 'Unassigned'}</TableCell>
+                                        <TableCell>
+                                            {assignedEmployees.length > 0 
+                                                ? assignedEmployees.map(e => e.name.split(' ')[0]).join(', ') 
+                                                : 'Unassigned'
+                                            }
+                                        </TableCell>
                                         <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
                                         <TableCell>
-                                            <Button variant="outline" size="sm" disabled={!isHod || c.assignedTo}>Assign</Button>
+                                            <AssignDialog complaint={c} employees={departmentEmployees} />
                                         </TableCell>
                                     </TableRow>
                                 )

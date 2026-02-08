@@ -27,7 +27,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, LocateFixed } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import type { NewComplaintData } from "@/lib/auth-context";
 
 const formSchema = z.object({
   title: z.string().min(10, "Title must be at least 10 characters."),
@@ -46,6 +48,7 @@ const formSchema = z.object({
 
 export default function NewComplaintForm() {
   const { toast } = useToast();
+  const { addComplaint } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -89,8 +92,19 @@ export default function NewComplaintForm() {
   
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Mock submission
-    console.log("Submitting complaint:", values);
+
+    const complaintData: NewComplaintData = {
+        title: values.title,
+        description: values.description,
+        departmentId: values.departmentId,
+        imageUrl: 'complaint-pothole', // file upload not implemented, using placeholder
+        location: values.useCurrentLocation && values.location 
+            ? { type: 'coords', value: values.location }
+            : { type: 'address', value: values.address! },
+    };
+
+    addComplaint(complaintData);
+    
     setTimeout(() => {
       setIsLoading(false);
       toast({
@@ -98,7 +112,7 @@ export default function NewComplaintForm() {
         description: "Your report has been sent to the relevant department.",
       });
       form.reset();
-    }, 1500);
+    }, 500);
   }
 
   return (

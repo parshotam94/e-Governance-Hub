@@ -16,8 +16,12 @@ export default function EmployeePerformanceChart({ complaints, employees }: { co
     });
 
     complaints.forEach((complaint) => {
-      if (complaint.status === 'resolved' && complaint.assignedTo && performance[complaint.assignedTo]) {
-        performance[complaint.assignedTo].resolved += 1;
+      if (complaint.status === 'resolved' && complaint.assignedTo) {
+        complaint.assignedTo.forEach(employeeId => {
+          if (performance[employeeId]) {
+            performance[employeeId].resolved += 1;
+          }
+        });
       }
     });
 
