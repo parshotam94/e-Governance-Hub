@@ -9,8 +9,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle } from "lucide-react";
+import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle, MapPin } from "lucide-react";
 import ComplaintsHeatmap from "@/components/dashboard/department/complaints-heatmap";
 import EmployeePerformanceChart from "@/components/dashboard/department/employee-performance-chart";
 import {
@@ -27,6 +35,8 @@ import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { AssignDialog } from "@/components/dashboard/department/assign-dialog";
 import type { Complaint } from "@/lib/data";
+import Image from "next/image";
+import { getPlaceholderImage } from "@/lib/placeholder-images";
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
   <Card>
@@ -39,6 +49,56 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
     </CardContent>
   </Card>
 );
+
+function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
+    const statusConfig = {
+      submitted: { label: "Submitted", variant: "outline" },
+      in_progress: { label: "In Progress", variant: "secondary" },
+      resolved: { label: "Resolved", variant: "default" },
+      rejected: { label: "Rejected", variant: "destructive" },
+    } as const;
+    const { label, variant } = statusConfig[complaint.status] || statusConfig.submitted;
+
+    return (
+        <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>{complaint.title}</DialogTitle>
+                <DialogDescription>Complaint Token: #{complaint.token}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-6 py-4">
+                {complaint.imageUrl && (
+                    <div className="relative h-64 w-full rounded-md overflow-hidden border">
+                         <Image
+                            src={getPlaceholderImage(complaint.imageUrl)}
+                            alt={complaint.title}
+                            fill
+                            className="object-cover"
+                            data-ai-hint="issue image"
+                        />
+                    </div>
+                )}
+                <div>
+                    <h3 className="font-semibold mb-2">Details</h3>
+                    <div className="space-y-2 text-sm">
+                        <p><Badge variant={variant}>{label}</Badge></p>
+                        <p className="text-muted-foreground">{complaint.description}</p>
+                    </div>
+                </div>
+                 <div>
+                    <h3 className="font-semibold mb-2">Location</h3>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <MapPin className="h-4 w-4 text-primary" />
+                        <span>
+                            {complaint.location.type === "address"
+                            ? complaint.location.value
+                            : `Coords: ${complaint.location.value.lat.toFixed(4)}, ${complaint.location.value.lng.toFixed(4)}`}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </DialogContent>
+    )
+}
 
 export default function DepartmentDashboard() {
   const { user, allUsers, updateUser, complaints, updateComplaint } = useAuth();
@@ -84,7 +144,7 @@ export default function DepartmentDashboard() {
                                     <TableHead>Title</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Reported</TableHead>
-                                    <TableHead>Actions</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -93,7 +153,7 @@ export default function DepartmentDashboard() {
                                         <TableCell className="font-medium">{c.title}</TableCell>
                                         <TableCell><Badge variant={c.status === 'resolved' ? 'default' : c.status === 'in_progress' ? 'secondary' : 'outline'}>{c.status.replace('_', ' ')}</Badge></TableCell>
                                         <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
-                                        <TableCell className="space-x-2">
+                                        <TableCell className="space-x-2 text-right">
                                             <Button variant="outline" size="sm" onClick={() => updateComplaint(c.id, { status: 'in_progress' })} disabled={c.status === 'in_progress' || c.status === 'resolved'}>Start Progress</Button>
                                             <Button variant="default" size="sm" onClick={() => updateComplaint(c.id, { status: 'resolved' })} disabled={c.status === 'resolved'}>Mark Resolved</Button>
                                         </TableCell>
@@ -166,31 +226,39 @@ export default function DepartmentDashboard() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>Token</TableHead>
                                 <TableHead>Title</TableHead>
                                 <TableHead>Status</TableHead>
                                 <TableHead>Assigned To</TableHead>
                                 <TableHead>Reported</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {departmentComplaints.map(c => {
                                 const assignedEmployees = allUsers.filter(u => c.assignedTo?.includes(u.id));
                                 return (
-                                    <TableRow key={c.id}>
-                                        <TableCell className="font-medium">{c.title}</TableCell>
-                                        <TableCell><Badge variant={c.status === 'resolved' ? 'default' : 'secondary'}>{c.status.replace('_', ' ')}</Badge></TableCell>
-                                        <TableCell>
-                                            {assignedEmployees.length > 0 
-                                                ? assignedEmployees.map(e => e.name.split(' ')[0]).join(', ') 
-                                                : 'Unassigned'
-                                            }
-                                        </TableCell>
-                                        <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
-                                        <TableCell>
-                                            <AssignDialog complaint={c} employees={departmentEmployees} />
-                                        </TableCell>
-                                    </TableRow>
+                                    <Dialog key={c.id}>
+                                        <TableRow>
+                                            <TableCell className="font-mono text-xs">#{c.token}</TableCell>
+                                            <TableCell className="font-medium max-w-xs truncate">{c.title}</TableCell>
+                                            <TableCell><Badge variant={c.status === 'resolved' ? 'default' : 'secondary'}>{c.status.replace('_', ' ')}</Badge></TableCell>
+                                            <TableCell>
+                                                {assignedEmployees.length > 0 
+                                                    ? assignedEmployees.map(e => e.name.split(' ')[0]).join(', ') 
+                                                    : 'Unassigned'
+                                                }
+                                            </TableCell>
+                                            <TableCell>{formatDistanceToNow(c.createdAt, { addSuffix: true })}</TableCell>
+                                            <TableCell className="text-right space-x-2">
+                                                <DialogTrigger asChild>
+                                                    <Button variant="ghost" size="sm">View</Button>
+                                                </DialogTrigger>
+                                                <AssignDialog complaint={c} employees={departmentEmployees} />
+                                            </TableCell>
+                                        </TableRow>
+                                        <ComplaintDetailsDialog complaint={c} />
+                                    </Dialog>
                                 )
                             })}
                         </TableBody>
@@ -207,13 +275,13 @@ export default function DepartmentDashboard() {
                 <CardContent>
                 {pendingEmployees.length > 0 ? (
                     <Table>
-                        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+                        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                         <TableBody>
                             {pendingEmployees.map(e => (
                                 <TableRow key={e.id}>
                                     <TableCell>{e.name}</TableCell>
                                     <TableCell>{e.email}</TableCell>
-                                    <TableCell className="space-x-2">
+                                    <TableCell className="space-x-2 text-right">
                                         <Button size="sm" onClick={() => handleApproval(e.id, 'approved')}>Approve</Button>
                                         <Button size="sm" variant="destructive" onClick={() => handleApproval(e.id, 'rejected')}>Reject</Button>
                                     </TableCell>

@@ -70,7 +70,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = (email: string) => {
     const foundUser = allUsers.find((u) => u.email === email);
-    if (foundUser) {
+    if (foundUser && foundUser.approvalStatus !== 'pending') {
       setUser(foundUser);
       sessionStorage.setItem('egov-user', foundUser.id);
       return true;
@@ -122,10 +122,17 @@ function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   const updateComplaint = (complaintId: string, updates: Partial<Complaint>) => {
-      const updatedComplaints = complaints.map(c => 
-        c.id === complaintId ? { ...c, ...updates, updatedAt: new Date() } : c
-      );
-      updateComplaintsInStorage(updatedComplaints);
+      const updatedComplaints = complaints.map(c => {
+        if (c.id === complaintId) {
+            const newUpdates = { ...c, ...updates, updatedAt: new Date() };
+            if (updates.status === 'resolved') {
+                newUpdates.imageUrl = ''; // Simulate image deletion
+            }
+            return newUpdates;
+        }
+        return c;
+    });
+    updateComplaintsInStorage(updatedComplaints);
   };
 
 

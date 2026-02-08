@@ -34,18 +34,20 @@ const statusConfig = {
 };
 
 function ComplaintCard({ complaint }: { complaint: Complaint }) {
-  const { label, color, textColor } = statusConfig[complaint.status];
+  const { label, color, textColor } = statusConfig[complaint.status] || statusConfig.submitted;
   return (
     <Card className="overflow-hidden shadow-md transition-shadow hover:shadow-lg">
-      <div className="relative h-48 w-full">
-        <Image
-          src={getPlaceholderImage(complaint.imageUrl)}
-          alt={complaint.title}
-          fill
-          className="object-cover"
-          data-ai-hint="issue image"
-        />
-      </div>
+      {complaint.imageUrl && (
+        <div className="relative h-48 w-full">
+          <Image
+            src={getPlaceholderImage(complaint.imageUrl)}
+            alt={complaint.title}
+            fill
+            className="object-cover"
+            data-ai-hint="issue image"
+          />
+        </div>
+      )}
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">{complaint.title}</CardTitle>
@@ -72,10 +74,10 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
         </div>
       </CardContent>
       <CardFooter className="flex justify-end gap-2 bg-muted/50 p-3">
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" disabled>
           <Pencil className="mr-2 h-4 w-4" /> Edit
         </Button>
-        <Button variant="destructive" size="sm">
+        <Button variant="destructive" size="sm" disabled>
           <Trash2 className="mr-2 h-4 w-4" /> Delete
         </Button>
       </CardFooter>
@@ -114,7 +116,7 @@ export default function CitizenDashboard() {
           <h2 className="mb-4 text-2xl font-semibold">My Reports</h2>
           {userComplaints.length > 0 ? (
             <div className="space-y-6">
-              {userComplaints.map((complaint) => (
+              {userComplaints.slice().sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map((complaint) => (
                 <ComplaintCard key={complaint.id} complaint={complaint} />
               ))}
             </div>

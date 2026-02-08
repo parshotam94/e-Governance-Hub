@@ -93,11 +93,15 @@ export default function NewComplaintForm() {
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
 
+    // In a real app, you would upload the file and get a URL.
+    // For this demo, we'll just use a placeholder ID if an image is selected.
+    const hasImage = values.image && values.image.length > 0;
+
     const complaintData: NewComplaintData = {
         title: values.title,
         description: values.description,
         departmentId: values.departmentId,
-        imageUrl: 'complaint-pothole', // file upload not implemented, using placeholder
+        imageUrl: hasImage ? 'complaint-pothole' : '', // File upload not implemented, using placeholder
         location: values.useCurrentLocation && values.location 
             ? { type: 'coords', value: values.location }
             : { type: 'address', value: values.address! },
@@ -140,7 +144,7 @@ export default function NewComplaintForm() {
                 <FormItem>
                   <FormLabel>Detailed Description</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Provide details about the issue..." {...field} />
+                    <Textarea placeholder="Provide details about the issue in any language..." {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -175,7 +179,7 @@ export default function NewComplaintForm() {
                 <FormItem>
                   <FormLabel>Upload Image</FormLabel>
                   <FormControl>
-                    <Input type="file" accept="image/*" {...field} />
+                    <Input type="file" accept="image/*" onChange={(e) => field.onChange(e.target.files)} />
                   </FormControl>
                   <FormDescription>Capture or upload an image of the issue.</FormDescription>
                   <FormMessage />
@@ -219,7 +223,7 @@ export default function NewComplaintForm() {
                   <FormItem>
                     <FormLabel>Manual Address</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Enter Tehsil/Mohallah, District, and other details..." {...field} />
+                      <Textarea placeholder="Enter Locality/Street, Tehsil/Town, City/District, Pincode..." {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
