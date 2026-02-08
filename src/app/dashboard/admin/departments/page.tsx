@@ -39,13 +39,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 
@@ -53,43 +46,33 @@ import { useAuth } from "@/lib/auth";
 function DepartmentDialog({ department, onSave, allUsers }: { department?: Department, onSave: (data: any) => void, allUsers: User[] }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [headId, setHeadId] = useState("");
   const [hodName, setHodName] = useState("");
   const [hodEmail, setHodEmail] = useState("");
-
-  const possibleHeads = allUsers.filter(u => u.role === 'hod' || u.role === 'admin');
-
-  // When editing, derive HOD info from the selected headId
-  const selectedHead = allUsers.find(u => u.id === headId);
-  const derivedHodName = selectedHead?.name || '';
-  const derivedHodEmail = selectedHead?.email || '';
 
   useEffect(() => {
     if (open) {
         if (department) {
             // Populate state when dialog opens for editing
+            const head = allUsers.find(u => u.id === department.headId);
             setName(department.name);
-            setHeadId(department.headId || "unassigned");
+            setHodName(head?.name || '');
+            setHodEmail(head?.email || '');
         } else {
             // Reset for Add mode
             setName("");
-            setHeadId("");
             setHodName("");
             setHodEmail("");
         }
     }
-  }, [open, department]);
-
-  const handleHeadChange = (newHeadId: string) => {
-    setHeadId(newHeadId);
-  };
+  }, [open, department, allUsers]);
 
   const handleSubmit = () => {
     if (department) { // Edit mode
       onSave({ 
         id: department.id, 
         name: name,
-        headId: headId === 'unassigned' ? '' : headId,
+        hodName: hodName,
+        hodEmail: hodEmail
       });
     } else { // Add mode
       onSave({ name, hodName, hodEmail });
@@ -106,53 +89,23 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
         <DialogHeader>
           <DialogTitle>{department ? 'Edit' : 'Add'} Department</DialogTitle>
           <DialogDescription>
-            {department ? 'Update the details for this department.' : 'Create a new department and a new HOD account for it.'}
+            {department ? 'Update the details for this department and its HOD.' : 'Create a new department and a new HOD account for it.'}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">Name</Label>
+            <Label htmlFor="name" className="text-right">Department Name</Label>
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
           </div>
           
-          {department ? (
-             <>
-                <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="head" className="text-right">Head</Label>
-                    <Select onValueChange={handleHeadChange} value={headId}>
-                        <SelectTrigger className="col-span-3">
-                            <SelectValue placeholder="Select a head" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {possibleHeads.map(user => (
-                                <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
-                            ))}
-                            <SelectItem value="unassigned"><em>Unassigned</em></SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="hodName" className="text-right">HOD Name</Label>
-                    <Input id="hodName" value={derivedHodName} className="col-span-3" placeholder="HOD Name" disabled />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="hodEmail" className="text-right">HOD Email</Label>
-                    <Input id="hodEmail" type="email" value={derivedHodEmail} className="col-span-3" placeholder="HOD Email" disabled />
-                </div>
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="hodName" className="text-right">HOD Name</Label>
-                <Input id="hodName" value={hodName} onChange={(e) => setHodName(e.target.value)} className="col-span-3" placeholder="e.g. John Doe" />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="hodEmail" className="text-right">HOD Email</Label>
-                <Input id="hodEmail" type="email" value={hodEmail} onChange={(e) => setHodEmail(e.target.value)} className="col-span-3" placeholder="e.g. hod@newdept.com" />
-              </div>
-            </>
-          )}
-
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="hodName" className="text-right">HOD Name</Label>
+            <Input id="hodName" value={hodName} onChange={(e) => setHodName(e.target.value)} className="col-span-3" placeholder="e.g. John Doe" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="hodEmail" className="text-right">HOD Email</Label>
+            <Input id="hodEmail" type="email" value={hodEmail} onChange={(e) => setHodEmail(e.target.value)} className="col-span-3" placeholder="e.g. hod@newdept.com" />
+          </div>
         </div>
         <DialogFooter>
           <Button onClick={handleSubmit}>Save changes</Button>
@@ -165,25 +118,24 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
-  const { allUsers, departments, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment } = useAuth();
+  const { allUsers, departments, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod } = useAuth();
   
   const pendingHods = allUsers.filter(u => u.role === 'hod' && u.approvalStatus === 'pending');
 
   const handleSave = (data: any) => {
-    if (!data.name) {
-      toast({ variant: "destructive", title: "Validation Error", description: "Department name cannot be empty." });
-      return;
-    }
-
     if (data.id) {
       // Edit mode
-      updateDepartment(data.id, { name: data.name, headId: data.headId });
+       if (!data.name) {
+          toast({ variant: "destructive", title: "Validation Error", description: "Department name cannot be empty." });
+          return;
+      }
+      adminUpdateDepartmentAndHod(data.id, data.name, data.hodName, data.hodEmail);
       toast({ title: "Department Updated", description: `The ${data.name} department has been updated.` });
 
     } else {
       // Add mode
-      if (!data.hodName || !data.hodEmail) {
-          toast({ variant: "destructive", title: "Validation Error", description: "HOD Name and Email are required." });
+      if (!data.name || !data.hodName || !data.hodEmail) {
+          toast({ variant: "destructive", title: "Validation Error", description: "All fields are required for new departments." });
           return;
       }
       adminAddDepartment(data.name, data.hodName, data.hodEmail);

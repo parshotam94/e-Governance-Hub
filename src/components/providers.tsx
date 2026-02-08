@@ -255,9 +255,55 @@ function AuthProvider({ children }: { children: ReactNode }) {
     const updatedDepartments = [...departments, newDepartment];
     updateDepartmentsInStorage(updatedDepartments);
   };
+  
+  const adminUpdateDepartmentAndHod = (departmentId: string, departmentName: string, hodName: string, hodEmail: string) => {
+    const updatedDepartments = [...departments];
+    const deptIndex = updatedDepartments.findIndex(d => d.id === departmentId);
+    if (deptIndex === -1) return;
+    const department = updatedDepartments[deptIndex];
+    
+    const updatedUsers = [...allUsers];
+    const currentHeadId = department.headId;
+
+    // 1. Update department name
+    department.name = departmentName;
+
+    if (currentHeadId) { // A HOD is currently assigned
+        const headUserIndex = updatedUsers.findIndex(u => u.id === currentHeadId);
+
+        if (hodName && hodEmail) { // Admin wants to update the current HOD
+            if (headUserIndex !== -1) {
+                updatedUsers[headUserIndex] = { ...updatedUsers[headUserIndex], name: hodName, email: hodEmail };
+                
+                // also update current user if they are the one being edited
+                if (user?.id === currentHeadId) {
+                    setUser(currentUser => ({...currentUser!, name: hodName, email: hodEmail}));
+                }
+            }
+        } else { // Admin cleared the fields, so un-assign
+            department.headId = '';
+        }
+    } else if (hodName && hodEmail) { // No HOD assigned, but admin provided details
+        // Create a new user and assign them as HOD
+        const newHod: User = {
+          id: `user-${Date.now()}`,
+          name: hodName,
+          email: hodEmail,
+          avatar: `avatar-${(updatedUsers.length % 7) + 1}`,
+          role: 'hod',
+          approvalStatus: 'approved',
+          departmentId: departmentId,
+        };
+        updatedUsers.push(newHod);
+        department.headId = newHod.id;
+    }
+
+    updateDepartmentsInStorage(updatedDepartments);
+    updateUserInStorage(updatedUsers);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod }}>
       {children}
     </AuthContext.Provider>
   );
