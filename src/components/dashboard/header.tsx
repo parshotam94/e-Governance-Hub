@@ -18,18 +18,28 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DashboardHeader() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthLoaded } = useAuth();
   const router = useRouter();
-  const isMobile = useIsMobile();
 
   const handleLogout = () => {
     logout();
     router.push("/");
   };
   
+  if (!isAuthLoaded) {
+    return (
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <SidebarTrigger className="sm:hidden" />
+            <div className="ml-auto">
+                <Skeleton className="h-10 w-48 rounded-full" />
+            </div>
+        </header>
+    )
+  }
+
   const userInitial = user?.name?.charAt(0).toUpperCase() || "?";
 
   const getAvatarSrc = () => {

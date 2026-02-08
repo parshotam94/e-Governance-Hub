@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -14,6 +15,7 @@ import { Loader2 } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Image from "next/image";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // New imports for cropper
 import {
@@ -81,7 +83,7 @@ function getCroppedImg(
 
 
 export default function SettingsPage() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, isAuthLoaded } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   
@@ -198,6 +200,29 @@ export default function SettingsPage() {
             description: 'Please select an area to crop.'
         })
     }
+  }
+
+  if (!isAuthLoaded) {
+      return (
+         <div className="space-y-8">
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+                <p className="text-muted-foreground">Manage your account settings and preferences.</p>
+            </div>
+            <Card className="max-w-2xl">
+                <CardHeader>
+                    <CardTitle>Profile Information</CardTitle>
+                    <CardDescription>Update your profile. A mock password is required to save any changes.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-8">
+                    <Skeleton className="h-20 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-32" />
+                </CardContent>
+            </Card>
+         </div>
+      )
   }
 
   return (

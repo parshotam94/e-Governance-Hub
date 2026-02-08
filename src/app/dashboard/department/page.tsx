@@ -38,6 +38,7 @@ import { AssignDialog } from "@/components/dashboard/department/assign-dialog";
 import type { Complaint } from "@/lib/data";
 import Image from "next/image";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
   <Card>
@@ -143,8 +144,24 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
 }
 
 export default function DepartmentDashboard() {
-  const { user, allUsers, updateUser, complaints, updateComplaint, departments } = useAuth();
+  const { user, allUsers, updateUser, complaints, updateComplaint, departments, isAuthLoaded } = useAuth();
   const { toast } = useToast();
+
+  if (!isAuthLoaded) {
+    return (
+        <div className="space-y-8">
+            <Skeleton className="h-9 w-1/2" />
+            <Skeleton className="h-5 w-3/4" />
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Skeleton className="h-28 w-full" />
+                <Skeleton className="h-28 w-full" />
+                <Skeleton className="h-28 w-full" />
+                <Skeleton className="h-28 w-full" />
+            </div>
+            <Skeleton className="h-[400px] w-full" />
+        </div>
+    )
+  }
 
   if (!user || !user.departmentId) return null;
 

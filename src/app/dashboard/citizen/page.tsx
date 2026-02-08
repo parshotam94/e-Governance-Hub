@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const statusConfig = {
   submitted: { label: "Submitted", color: "bg-blue-500", textColor: "text-white" },
@@ -156,7 +157,32 @@ function ComplaintCard({ complaint }: { complaint: Complaint }) {
 }
 
 export default function CitizenDashboard() {
-  const { user, complaints } = useAuth();
+  const { user, complaints, isAuthLoaded } = useAuth();
+  
+  if (!isAuthLoaded) {
+      return (
+        <div className="space-y-8">
+            <div>
+                <Skeleton className="h-9 w-64" />
+                <Skeleton className="h-5 w-80 mt-2" />
+            </div>
+             <Separator />
+
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                <div className="lg:col-span-1 space-y-4">
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-[500px] w-full" />
+                </div>
+                <div className="lg:col-span-2 space-y-4">
+                    <Skeleton className="h-8 w-40" />
+                    <Skeleton className="h-64 w-full" />
+                    <Skeleton className="h-64 w-full" />
+                </div>
+            </div>
+        </div>
+      )
+  }
+
   const userComplaints = complaints.filter((c) => c.citizenId === user?.id);
 
   if (!user) return null;

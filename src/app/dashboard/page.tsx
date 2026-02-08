@@ -1,18 +1,18 @@
+
 "use client";
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { Skeleton } from '@/components/ui/skeleton';
 import { AppLogo } from '@/components/icons';
 
 export default function DashboardRedirect() {
-  const { user } = useAuth();
+  const { user, isAuthLoaded } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     // Wait until auth status is determined
-    if (user === undefined) {
+    if (!isAuthLoaded) {
       return;
     }
 
@@ -35,7 +35,7 @@ export default function DashboardRedirect() {
       // If auth has loaded and there's no user, redirect to login
       router.replace('/');
     }
-  }, [user, router]);
+  }, [user, router, isAuthLoaded]);
 
   // Loading state while checking auth and redirecting
   return (

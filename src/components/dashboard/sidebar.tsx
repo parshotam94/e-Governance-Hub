@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -8,10 +9,12 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
 import { AppLogo } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { LayoutDashboard, Users, Building, Megaphone, Settings } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const getNavItems = (role: string | undefined) => {
   switch (role) {
@@ -41,8 +44,24 @@ const getNavItems = (role: string | undefined) => {
 };
 
 export default function DashboardSidebar() {
-  const { user } = useAuth();
+  const { user, isAuthLoaded } = useAuth();
   const pathname = usePathname();
+  
+  if (!isAuthLoaded) {
+    return (
+        <Sidebar>
+            <SidebarHeader>
+                 <Skeleton className="h-7 w-32" />
+            </SidebarHeader>
+            <SidebarMenu>
+                <SidebarMenuSkeleton showIcon />
+                <SidebarMenuSkeleton showIcon />
+                <SidebarMenuSkeleton showIcon />
+            </SidebarMenu>
+        </Sidebar>
+    );
+  }
+
   const navItems = getNavItems(user?.role);
 
   return (

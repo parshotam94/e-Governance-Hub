@@ -18,6 +18,7 @@ export type AuthContextType = {
   allUsers: User[];
   departments: Department[];
   complaints: Complaint[];
+  isAuthLoaded: boolean;
   login: (email: string) => boolean;
   logout: () => void;
   signup: (userData: SignupData) => void;

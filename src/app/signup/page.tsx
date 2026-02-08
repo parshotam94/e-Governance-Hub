@@ -53,7 +53,7 @@ const formSchema = z.object({
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { signup, departments } = useAuth();
+  const { signup, departments, isAuthLoaded } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -167,10 +167,10 @@ export default function SignupPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Department</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isLoading || !isAuthLoaded}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select your department" />
+                              <SelectValue placeholder={!isAuthLoaded ? "Loading departments..." : "Select your department"} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>

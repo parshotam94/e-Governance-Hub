@@ -12,6 +12,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
   const [complaints, setComplaints] = useState<Complaint[]>(initialComplaints);
   const [departments, setDepartments] = useState<Department[]>(initialDepartments);
+  const [isAuthLoaded, setIsAuthLoaded] = useState(false);
 
   useEffect(() => {
     let currentUsers = initialUsers;
@@ -69,7 +70,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
         console.error("Failed to parse departments from session storage", e);
         setDepartments(initialDepartments);
     }
-
+    setIsAuthLoaded(true);
   }, []);
 
   const updateUserInStorage = (users: User[]) => {
@@ -303,7 +304,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, allUsers, complaints, departments, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod }}>
+    <AuthContext.Provider value={{ user, allUsers, complaints, departments, isAuthLoaded, login, logout, signup, updateUser, addComplaint, updateComplaint, deleteComplaint, addDepartment, updateDepartment, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod }}>
       {children}
     </AuthContext.Provider>
   );

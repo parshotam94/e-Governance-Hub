@@ -40,11 +40,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function DepartmentsPage() {
   const { toast } = useToast();
-  const { allUsers, departments, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod } = useAuth();
+  const { allUsers, departments, deleteDepartment, approveHodRequest, rejectHodRequest, adminAddDepartment, adminUpdateDepartmentAndHod, isAuthLoaded } = useAuth();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState<Department | undefined>(undefined);
@@ -117,6 +118,41 @@ export default function DepartmentsPage() {
     toast({ variant: "destructive", title: "HOD Rejected", description: `The request for ${name} has been rejected.` });
   };
 
+  if (!isAuthLoaded) {
+      return (
+        <div className="space-y-8">
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight">Departments</h1>
+                <p className="text-muted-foreground">
+                Manage all government departments in the system.
+                </p>
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Pending Department Head Requests</CardTitle>
+                    <CardDescription>Approve or reject requests to form new departments.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-24 w-full" />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <div>
+                        <CardTitle>Department List</CardTitle>
+                        <CardDescription>View, edit, and create departments.</CardDescription>
+                    </div>
+                    <Button size="sm" disabled><PlusCircle className="mr-2 h-4 w-4" /> Add Department</Button>
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-40 w-full" />
+                </CardContent>
+            </Card>
+        </div>
+      )
+  }
 
   return (
     <div className="space-y-8">
