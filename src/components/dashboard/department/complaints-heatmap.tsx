@@ -12,7 +12,9 @@ export default function ComplaintsHeatmap({ data }: { data: Complaint[] }) {
     const locationCounts: { [key: string]: number } = {};
     complaints.forEach((complaint) => {
       if (complaint.location.type === "address") {
-        const locality = complaint.location.value.split(",")[1]?.trim() || "Unknown";
+        // Attempt to parse a locality, expecting format like "Street, Locality, City"
+        const parts = complaint.location.value.split(",").map(p => p.trim());
+        const locality = parts.length > 1 ? parts[1] : parts[0] || "Unknown";
         locationCounts[locality] = (locationCounts[locality] || 0) + 1;
       }
     });
@@ -23,6 +25,10 @@ export default function ComplaintsHeatmap({ data }: { data: Complaint[] }) {
   };
 
   const chartData = processData(data);
+  
+  if (chartData.length === 0) {
+    return <div className="flex h-[250px] items-center justify-center text-muted-foreground">No complaint data to display.</div>
+  }
 
   return (
     <ChartContainer config={{}} className="h-[250px] w-full">
