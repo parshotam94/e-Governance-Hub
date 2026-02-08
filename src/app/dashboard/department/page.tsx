@@ -13,12 +13,13 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle, MapPin } from "lucide-react";
+import { Users as UsersIcon, Building, Megaphone, CheckCircle, UserPlus, AlertCircle, MapPin, Navigation } from "lucide-react";
 import ComplaintsHeatmap from "@/components/dashboard/department/complaints-heatmap";
 import EmployeePerformanceChart from "@/components/dashboard/department/employee-performance-chart";
 import {
@@ -51,6 +52,7 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 );
 
 function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
+    const { toast } = useToast();
     const statusConfig = {
       submitted: { label: "Submitted", variant: "outline" },
       in_progress: { label: "In Progress", variant: "secondary" },
@@ -58,6 +60,34 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
       rejected: { label: "Rejected", variant: "destructive" },
     } as const;
     const { label, variant } = statusConfig[complaint.status] || statusConfig.submitted;
+
+    const handleLocate = () => {
+        let query: string | null = null;
+        const locationValue = complaint.location.value as any;
+
+        // Prioritize coordinates for accuracy
+        if (locationValue?.lat && locationValue?.lng) {
+             query = `${locationValue.lat},${locationValue.lng}`;
+        } else if (complaint.location.geocoded?.address) {
+            query = encodeURIComponent(complaint.location.geocoded.address);
+        } else if (typeof complaint.location.value === 'string' && complaint.location.value.length > 0) {
+            query = encodeURIComponent(complaint.location.value);
+        }
+
+        if (query) {
+            const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+             toast({
+                variant: "destructive",
+                title: "Location Unavailable",
+                description: "This complaint does not have enough location data to show on a map.",
+             });
+        }
+    };
+    
+    const canLocate = !!((complaint.location.value && (typeof complaint.location.value === 'string' && complaint.location.value.length > 0 || (complaint.location.value as any).lat)) || complaint.location.geocoded);
+
 
     return (
         <DialogContent className="sm:max-w-2xl">
@@ -102,6 +132,12 @@ function ComplaintDetailsDialog({ complaint }: { complaint: Complaint }) {
                     )}
                 </div>
             </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={handleLocate} disabled={!canLocate}>
+                    <Navigation className="mr-2 h-4 w-4" />
+                    Locate on Map
+                </Button>
+            </DialogFooter>
         </DialogContent>
     )
 }
