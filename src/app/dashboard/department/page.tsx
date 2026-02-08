@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/lib/auth";
-import { complaints, users, departments } from "@/lib/data";
+import { complaints, users as initialUsers, departments } from "@/lib/data";
 import {
   Card,
   CardContent,
@@ -24,6 +24,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import type { User } from "@/lib/data";
 
 const StatCard = ({ title, value, icon: Icon }: { title: string; value: string | number; icon: React.ElementType }) => (
   <Card>
@@ -39,6 +42,9 @@ const StatCard = ({ title, value, icon: Icon }: { title: string; value: string |
 
 export default function DepartmentDashboard() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [users, setUsers] = useState<User[]>(initialUsers);
+
   if (!user || !user.departmentId) return null;
 
   const department = departments.find(d => d.id === user.departmentId);
@@ -48,6 +54,19 @@ export default function DepartmentDashboard() {
 
   const resolvedComplaints = departmentComplaints.filter(c => c.status === 'resolved').length;
   const isHod = user.role === 'hod';
+
+  const handleApproval = (employeeId: string, status: 'approved' | 'rejected') => {
+    setUsers(currentUsers =>
+      currentUsers.map(u =>
+        u.id === employeeId ? { ...u, approvalStatus: status } : u
+      )
+    );
+    const employee = users.find(u => u.id === employeeId);
+    toast({
+      title: `Request ${status}`,
+      description: `Employee ${employee?.name} has been ${status}.`,
+    });
+  };
 
   return (
     <div className="space-y-8">
@@ -61,7 +80,7 @@ export default function DepartmentDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard title="Total Complaints" value={departmentComplaints.length} icon={Megaphone} />
         <StatCard title="Resolved" value={resolvedComplaints} icon={CheckCircle} />
-        <StatCard title="Employees" value={departmentEmployees.length} icon={UsersIcon} />
+        <StatCard title="Employees" value={departmentEmployees.filter(u => u.approvalStatus === 'approved').length} icon={UsersIcon} />
         {isHod && <StatCard title="Pending Approvals" value={pendingEmployees.length} icon={UserPlus} />}
       </div>
 
@@ -88,7 +107,7 @@ export default function DepartmentDashboard() {
                 <CardDescription>Number of complaints resolved by each employee.</CardDescription>
               </CardHeader>
               <CardContent>
-                 <EmployeePerformanceChart complaints={departmentComplaints} employees={departmentEmployees} />
+                 <EmployeePerformanceChart complaints={departmentComplaints} employees={departmentEmployees.filter(e => e.approvalStatus === 'approved')} />
               </CardContent>
             </Card>
           </div>
@@ -145,8 +164,8 @@ export default function DepartmentDashboard() {
                                     <TableCell>{e.name}</TableCell>
                                     <TableCell>{e.email}</TableCell>
                                     <TableCell className="space-x-2">
-                                        <Button size="sm">Approve</Button>
-                                        <Button size="sm" variant="destructive">Reject</Button>
+                                        <Button size="sm" onClick={() => handleApproval(e.id, 'approved')}>Approve</Button>
+                                        <Button size="sm" variant="destructive" onClick={() => handleApproval(e.id, 'rejected')}>Reject</Button>
                                     </TableCell>
                                 </TableRow>
                             ))}
