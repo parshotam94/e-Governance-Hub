@@ -49,22 +49,21 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
   const [hodName, setHodName] = useState("");
   const [hodEmail, setHodEmail] = useState("");
 
-  useEffect(() => {
-    if (open) {
-        if (department) {
-            // Populate state when dialog opens for editing
-            const head = allUsers.find(u => u.id === department.headId);
-            setName(department.name);
-            setHodName(head?.name || '');
-            setHodEmail(head?.email || '');
-        } else {
-            // Reset for Add mode
-            setName("");
-            setHodName("");
-            setHodEmail("");
-        }
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen) {
+      if (department) {
+        const head = allUsers.find(u => u.id === department.headId);
+        setName(department.name);
+        setHodName(head?.name || '');
+        setHodEmail(head?.email || '');
+      } else {
+        setName("");
+        setHodName("");
+        setHodEmail("");
+      }
     }
-  }, [open, department, allUsers]);
+    setOpen(isOpen);
+  };
 
   const handleSubmit = () => {
     if (department) { // Edit mode
@@ -81,9 +80,9 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        {department ? <div className="cursor-pointer">Edit</div> : <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Department</Button>}
+        {department ? <div className="cursor-pointer w-full h-full px-2 py-1.5 relative select-none items-center rounded-sm text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">Edit</div> : <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Department</Button>}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -249,7 +248,7 @@ export default function DepartmentsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem asChild>
+                          <DropdownMenuItem onSelect={(e) => e.preventDefault()} asChild>
                             <DepartmentDialog department={department} onSave={handleSave} allUsers={allUsers}/>
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleDelete(department.id)} className="text-destructive">Delete</DropdownMenuItem>
@@ -266,5 +265,3 @@ export default function DepartmentsPage() {
     </div>
   );
 }
-
-    
