@@ -63,7 +63,7 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
     if (open && department) {
       const currentHead = allUsers.find(u => u.id === department.headId);
       setName(department.name);
-      setHeadId(department.headId || "");
+      setHeadId(department.headId || "unassigned");
       setHodName(currentHead?.name || "");
       setHodEmail(currentHead?.email || "");
     } else if (open && !department) { // Reset for Add mode when dialog opens
@@ -83,7 +83,7 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
 
   const handleSubmit = () => {
     if (department) { // Edit mode
-      onSave({ id: department.id, headId, name, hodName, hodEmail });
+      onSave({ id: department.id, headId: headId === 'unassigned' ? '' : headId, name, hodName, hodEmail });
     } else { // Add mode
       onSave({ name, hodName, hodEmail });
     }
@@ -120,17 +120,17 @@ function DepartmentDialog({ department, onSave, allUsers }: { department?: Depar
                             {possibleHeads.map(user => (
                                 <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
                             ))}
-                            <SelectItem value=""><em>Unassigned</em></SelectItem>
+                            <SelectItem value="unassigned"><em>Unassigned</em></SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="hodName" className="text-right">HOD Name</Label>
-                    <Input id="hodName" value={hodName} onChange={(e) => setHodName(e.target.value)} className="col-span-3" placeholder="HOD Name" disabled={!headId} />
+                    <Input id="hodName" value={hodName} onChange={(e) => setHodName(e.target.value)} className="col-span-3" placeholder="HOD Name" disabled={!headId || headId === 'unassigned'} />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="hodEmail" className="text-right">HOD Email</Label>
-                    <Input id="hodEmail" type="email" value={hodEmail} onChange={(e) => setHodEmail(e.target.value)} className="col-span-3" placeholder="HOD Email" disabled={!headId} />
+                    <Input id="hodEmail" type="email" value={hodEmail} onChange={(e) => setHodEmail(e.target.value)} className="col-span-3" placeholder="HOD Email" disabled={!headId || headId === 'unassigned'} />
                 </div>
             </>
           ) : (
@@ -314,5 +314,3 @@ export default function DepartmentsPage() {
     </div>
   );
 }
-
-    
